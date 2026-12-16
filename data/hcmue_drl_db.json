@@ -1,0 +1,1690 @@
+{
+  "khoas": [
+    {
+      "maKhoa": "CNTT",
+      "tenKhoa": "Khoa C\u00F4ng ngh\u1EC7 Th\u00F4ng tin"
+    },
+    {
+      "maKhoa": "TOAN",
+      "tenKhoa": "Khoa To\u00E1n - Tin h\u1ECDc"
+    },
+    {
+      "maKhoa": "NGUVAN",
+      "tenKhoa": "Khoa Ng\u1EEF v\u0103n"
+    }
+  ],
+  "canBos": [
+    {
+      "maCB": "CB_CVHT_01",
+      "hoTen": "TS. Tr\u1EA7n V\u0103n A",
+      "email": "tranvana@hcmue.edu.vn",
+      "matKhau": "123456",
+      "vaiTro": "CVHT",
+      "maKhoa": "CNTT",
+      "chucDanh": "C\u1ED1 v\u1EA5n h\u1ECDc t\u1EADp"
+    },
+    {
+      "maCB": "CB_CVHT_02",
+      "hoTen": "ThS. L\u00EA Th\u1ECB C",
+      "email": "lethic@hcmue.edu.vn",
+      "matKhau": "123456",
+      "vaiTro": "CVHT",
+      "maKhoa": "CNTT",
+      "chucDanh": "C\u1ED1 v\u1EA5n h\u1ECDc t\u1EADp"
+    },
+    {
+      "maCB": "CB_KHOA_01",
+      "hoTen": "PGS.TS. Nguy\u1EC5n V\u0103n An",
+      "email": "nguyenvanan@hcmue.edu.vn",
+      "matKhau": "123456",
+      "vaiTro": "KHOA",
+      "maKhoa": "CNTT",
+      "chucDanh": "Ph\u00F3 Ch\u1EE7 t\u1ECBch H\u1ED9i \u0111\u1ED3ng Khoa CNTT"
+    },
+    {
+      "maCB": "CB_ADMIN_01",
+      "hoTen": "TS. Nguy\u1EC5n Qu\u1ED1c B\u1EA3o",
+      "email": "ctcthssv@hcmue.edu.vn",
+      "matKhau": "123456",
+      "vaiTro": "ADMIN_CTSV",
+      "maKhoa": null,
+      "chucDanh": "Chuy\u00EAn vi\u00EAn Ph\u00F2ng CTCT-HSSV / Th\u01B0\u1EDDng tr\u1EF1c H\u0110 Tr\u01B0\u1EDDng"
+    }
+  ],
+  "lops": [
+    {
+      "maLop": "50.01.CNTT.C",
+      "tenLop": "50.01.CNTT.C",
+      "nganh": "C\u00F4ng ngh\u1EC7 Th\u00F4ng tin",
+      "siSo": 45,
+      "maKhoa": "CNTT",
+      "maCVHT": "CB_CVHT_01"
+    },
+    {
+      "maLop": "50.01.SPTIN.A",
+      "tenLop": "50.01.SPTIN.A",
+      "nganh": "S\u01B0 ph\u1EA1m Tin h\u1ECDc",
+      "siSo": 42,
+      "maKhoa": "CNTT",
+      "maCVHT": "CB_CVHT_02"
+    }
+  ],
+  "sinhViens": [
+    {
+      "maSV": "50.01.104.160",
+      "hoTen": "Nguy\u1EC5n Thanh Th\u1EE7y",
+      "email": "5001104160@student.hcmue.edu.vn",
+      "matKhau": "123456",
+      "maLop": "50.01.CNTT.C",
+      "isBCS": false,
+      "chucVuLop": "Sinh vi\u00EAn"
+    },
+    {
+      "maSV": "50.01.104.027",
+      "hoTen": "Nguy\u1EC5n Ti\u1EBFn \u0110\u1EA1t",
+      "email": "5001104027@student.hcmue.edu.vn",
+      "matKhau": "123456",
+      "maLop": "50.01.CNTT.C",
+      "isBCS": true,
+      "chucVuLop": "L\u1EDBp tr\u01B0\u1EDFng (BCS)"
+    },
+    {
+      "maSV": "50.01.104.092",
+      "hoTen": "L\u00FD Ng\u1ECDc My",
+      "email": "5001104092@student.hcmue.edu.vn",
+      "matKhau": "123456",
+      "maLop": "50.01.CNTT.C",
+      "isBCS": false,
+      "chucVuLop": "Sinh vi\u00EAn"
+    },
+    {
+      "maSV": "50.01.104.045",
+      "hoTen": "Nguy\u1EC5n Ng\u1ECDc Minh Hi\u1EC3n",
+      "email": "5001104045@student.hcmue.edu.vn",
+      "matKhau": "123456",
+      "maLop": "50.01.CNTT.C",
+      "isBCS": false,
+      "chucVuLop": "Sinh vi\u00EAn"
+    },
+    {
+      "maSV": "50.01.104.012",
+      "hoTen": "Tr\u1EA7n Minh Kh\u00F4i",
+      "email": "5001104012@student.hcmue.edu.vn",
+      "matKhau": "123456",
+      "maLop": "50.01.CNTT.C",
+      "isBCS": false,
+      "chucVuLop": "Sinh vi\u00EAn"
+    },
+    {
+      "maSV": "50.01.104.201",
+      "hoTen": "Ph\u1EA1m Qu\u1EF3nh Anh",
+      "email": "5001104201@student.hcmue.edu.vn",
+      "matKhau": "123456",
+      "maLop": "50.01.SPTIN.A",
+      "isBCS": true,
+      "chucVuLop": "L\u1EDBp tr\u01B0\u1EDFng (BCS)"
+    },
+    {
+      "maSV": "50.01.104.202",
+      "hoTen": "L\u00EA Minh Ho\u00E0ng",
+      "email": "5001104202@student.hcmue.edu.vn",
+      "matKhau": "123456",
+      "maLop": "50.01.SPTIN.A",
+      "isBCS": false,
+      "chucVuLop": "Sinh vi\u00EAn"
+    }
+  ],
+  "dotDanhGias": [
+    {
+      "maDot": "DOT2026_1",
+      "tenDot": "\u0110\u00E1nh gi\u00E1 k\u1EBFt qu\u1EA3 r\u00E8n luy\u1EC7n H\u1ECDc k\u1EF3 1 n\u0103m h\u1ECDc 2026-2027",
+      "hocKy": "H\u1ECDc k\u1EF3 1",
+      "namHoc": "2026-2027",
+      "ngayBD_SV": "2026-11-01",
+      "ngayKT_SV": "2026-12-22",
+      "ngayKT_Lop": "2026-12-26",
+      "ngayKT_Khoa": "2026-12-29",
+      "ngayCongBo": "2027-01-05",
+      "trangThai": "DANG_MO"
+    },
+    {
+      "maDot": "DOT2025_2",
+      "tenDot": "\u0110\u00E1nh gi\u00E1 k\u1EBFt qu\u1EA3 r\u00E8n luy\u1EC7n H\u1ECDc k\u1EF3 2 n\u0103m h\u1ECDc 2025-2026",
+      "hocKy": "H\u1ECDc k\u1EF3 2",
+      "namHoc": "2025-2026",
+      "ngayBD_SV": "2026-05-05",
+      "ngayKT_SV": "2026-05-20",
+      "ngayKT_Lop": "2026-05-30",
+      "ngayKT_Khoa": "2026-06-10",
+      "ngayCongBo": "2026-06-20",
+      "trangThai": "DA_DONG"
+    },
+    {
+      "maDot": "DOT2025_1",
+      "tenDot": "\u0110\u00E1nh gi\u00E1 k\u1EBFt qu\u1EA3 r\u00E8n luy\u1EC7n H\u1ECDc k\u1EF3 1 n\u0103m h\u1ECDc 2025-2026",
+      "hocKy": "H\u1ECDc k\u1EF3 1",
+      "namHoc": "2025-2026",
+      "ngayBD_SV": "2025-11-03",
+      "ngayKT_SV": "2025-11-18",
+      "ngayKT_Lop": "2025-11-28",
+      "ngayKT_Khoa": "2025-12-08",
+      "ngayCongBo": "2025-12-18",
+      "trangThai": "DA_DONG"
+    }
+  ],
+  "tieuChis": [
+    {
+      "maTieuChi": "TC01",
+      "tenTieuChi": "I. \u0110\u00E1nh gi\u00E1 v\u1EC1 \u00FD th\u1EE9c tham gia h\u1ECDc t\u1EADp",
+      "maTieuChiCha": null,
+      "diemToiDa": 20,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": false,
+      "thuTu": 1
+    },
+    {
+      "maTieuChi": "TC01.1",
+      "tenTieuChi": "1.1. Tinh th\u1EA7n v\u00E0 th\u00E1i \u0111\u1ED9 trong h\u1ECDc t\u1EADp (\u0111i h\u1ECDc \u0111\u1EA7y \u0111\u1EE7, \u0111\u00FAng gi\u1EDD, chu\u1EA9n b\u1ECB b\u00E0i t\u1ED1t)",
+      "maTieuChiCha": "TC01",
+      "diemToiDa": 4,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": false,
+      "thuTu": 1
+    },
+    {
+      "maTieuChi": "TC01.1.1",
+      "tenTieuChi": "V\u00E0o l\u1EDBp h\u1ECDc \u0111\u00FAng gi\u1EDD, tham gia c\u00E1c gi\u1EDD h\u1ECDc \u0111\u1EA7y \u0111\u1EE7",
+      "maTieuChiCha": "TC01.1",
+      "diemToiDa": 2,
+      "diemMacDinh": 2,
+      "yeuCauMinhChung": false,
+      "thuTu": 1
+    },
+    {
+      "maTieuChi": "TC01.1.2",
+      "tenTieuChi": "Chu\u1EA9n b\u1ECB b\u00E0i t\u1ED1t, \u00FD th\u1EE9c nghi\u00EAm t\u00FAc trong gi\u1EDD h\u1ECDc v\u00E0 thi c\u1EED",
+      "maTieuChiCha": "TC01.1",
+      "diemToiDa": 2,
+      "diemMacDinh": 2,
+      "yeuCauMinhChung": false,
+      "thuTu": 2
+    },
+    {
+      "maTieuChi": "TC01.2",
+      "tenTieuChi": "1.2. Tham gia c\u00E1c ho\u1EA1t \u0111\u1ED9ng h\u1ECDc thu\u1EADt, CLB h\u1ECDc thu\u1EADt, nghi\u00EAn c\u1EE9u khoa h\u1ECDc (NCKH)",
+      "maTieuChiCha": "TC01",
+      "diemToiDa": 6,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": true,
+      "thuTu": 2
+    },
+    {
+      "maTieuChi": "TC01.3",
+      "tenTieuChi": "1.3. K\u1EBFt qu\u1EA3 h\u1ECDc t\u1EADp h\u1ECDc k\u1EF3 (Xu\u1EA5t s\u1EAFc: 10\u0111, Gi\u1ECFi: 8\u0111, Kh\u00E1: 6\u0111, TB: 4\u0111, Y\u1EBFu: 0\u0111)",
+      "maTieuChiCha": "TC01",
+      "diemToiDa": 10,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": true,
+      "thuTu": 3
+    },
+    {
+      "maTieuChi": "TC02",
+      "tenTieuChi": "II. \u0110\u00E1nh gi\u00E1 v\u1EC1 \u00FD th\u1EE9c ch\u1EA5p h\u00E0nh n\u1ED9i quy, quy ch\u1EBF, quy \u0111\u1ECBnh trong Nh\u00E0 tr\u01B0\u1EDDng",
+      "maTieuChiCha": null,
+      "diemToiDa": 25,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": false,
+      "thuTu": 2
+    },
+    {
+      "maTieuChi": "TC02.1",
+      "tenTieuChi": "2.1. Ch\u1EA5p h\u00E0nh n\u1ED9i quy h\u1ECDc t\u1EADp, quy ch\u1EBF thi c\u1EED, quy \u0111\u1ECBnh th\u01B0 vi\u1EC7n v\u00E0 k\u00FD t\u00FAc x\u00E1",
+      "maTieuChiCha": "TC02",
+      "diemToiDa": 15,
+      "diemMacDinh": 15,
+      "yeuCauMinhChung": false,
+      "thuTu": 1
+    },
+    {
+      "maTieuChi": "TC02.2",
+      "tenTieuChi": "2.2. Tham gia \u0111\u1EA7y \u0111\u1EE7 Tu\u1EA7n sinh ho\u1EA1t c\u00F4ng d\u00E2n - Sinh vi\u00EAn \u0111\u1EA7u n\u0103m/\u0111\u1EA7u kh\u00F3a",
+      "maTieuChiCha": "TC02",
+      "diemToiDa": 10,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": true,
+      "thuTu": 2
+    },
+    {
+      "maTieuChi": "TC03",
+      "tenTieuChi": "III. \u0110\u00E1nh gi\u00E1 v\u1EC1 \u00FD th\u1EE9c tham gia c\u00E1c ho\u1EA1t \u0111\u1ED9ng ch\u00EDnh tr\u1ECB, x\u00E3 h\u1ED9i, v\u0103n h\u00F3a, v\u0103n ngh\u1EC7, th\u1EC3 thao",
+      "maTieuChiCha": null,
+      "diemToiDa": 20,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": false,
+      "thuTu": 3
+    },
+    {
+      "maTieuChi": "TC03.1",
+      "tenTieuChi": "3.1. Tham gia ho\u1EA1t \u0111\u1ED9ng \u0110o\u00E0n - H\u1ED9i, v\u0103n ngh\u1EC7, th\u1EC3 thao c\u1EA5p Khoa/Tr\u01B0\u1EDDng",
+      "maTieuChiCha": "TC03",
+      "diemToiDa": 10,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": true,
+      "thuTu": 1
+    },
+    {
+      "maTieuChi": "TC03.2",
+      "tenTieuChi": "3.2. Tham gia ho\u1EA1t \u0111\u1ED9ng t\u00ECnh nguy\u1EC7n (M\u00F9a h\u00E8 xanh, Xu\u00E2n t\u00ECnh nguy\u1EC7n, Hi\u1EBFn m\u00E1u...)",
+      "maTieuChiCha": "TC03",
+      "diemToiDa": 10,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": true,
+      "thuTu": 2
+    },
+    {
+      "maTieuChi": "TC04",
+      "tenTieuChi": "IV. \u0110\u00E1nh gi\u00E1 v\u1EC1 \u00FD th\u1EE9c c\u00F4ng d\u00E2n trong quan h\u1EC7 c\u1ED9ng \u0111\u1ED3ng",
+      "maTieuChiCha": null,
+      "diemToiDa": 25,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": false,
+      "thuTu": 4
+    },
+    {
+      "maTieuChi": "TC04.1",
+      "tenTieuChi": "4.1. Ch\u1EA5p h\u00E0nh t\u1ED1t ch\u1EE7 tr\u01B0\u01A1ng c\u1EE7a \u0110\u1EA3ng, ch\u00EDnh s\u00E1ch ph\u00E1p lu\u1EADt c\u1EE7a Nh\u00E0 n\u01B0\u1EDBc v\u00E0 \u0111\u1ECBa ph\u01B0\u01A1ng",
+      "maTieuChiCha": "TC04",
+      "diemToiDa": 15,
+      "diemMacDinh": 15,
+      "yeuCauMinhChung": false,
+      "thuTu": 1
+    },
+    {
+      "maTieuChi": "TC04.2",
+      "tenTieuChi": "4.2. Tham gia tuy\u00EAn truy\u1EC1n ph\u00F2ng ch\u1ED1ng t\u1EC7 n\u1EA1n x\u00E3 h\u1ED9i, an to\u00E0n giao th\u00F4ng, b\u1EA3o v\u1EC7 m\u00F4i tr\u01B0\u1EDDng",
+      "maTieuChiCha": "TC04",
+      "diemToiDa": 10,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": true,
+      "thuTu": 2
+    },
+    {
+      "maTieuChi": "TC05",
+      "tenTieuChi": "V. \u0110\u00E1nh gi\u00E1 v\u1EC1 \u00FD th\u1EE9c v\u00E0 k\u1EBFt qu\u1EA3 tham gia c\u00F4ng t\u00E1c ph\u1EE5 tr\u00E1ch l\u1EDBp, c\u00E1c \u0111o\u00E0n th\u1EC3 ho\u1EB7c \u0111\u1EA1t th\u00E0nh t\u00EDch xu\u1EA5t s\u1EAFc",
+      "maTieuChiCha": null,
+      "diemToiDa": 10,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": false,
+      "thuTu": 5
+    },
+    {
+      "maTieuChi": "TC05.1",
+      "tenTieuChi": "5.1. Ho\u00E0n th\u00E0nh t\u1ED1t nhi\u1EC7m v\u1EE5 Ban c\u00E1n s\u1EF1 l\u1EDBp, BCH Chi \u0111o\u00E0n, Chi h\u1ED9i, CLB/\u0110\u1ED9i/Nh\u00F3m",
+      "maTieuChiCha": "TC05",
+      "diemToiDa": 6,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": true,
+      "thuTu": 1
+    },
+    {
+      "maTieuChi": "TC05.2",
+      "tenTieuChi": "5.2. \u0110\u1EA1t danh hi\u1EC7u Sinh vi\u00EAn 5 t\u1ED1t, gi\u1EA5y khen, b\u1EB1ng khen c\u1EA5p Tr\u01B0\u1EDDng tr\u1EDF l\u00EAn",
+      "maTieuChiCha": "TC05",
+      "diemToiDa": 4,
+      "diemMacDinh": 0,
+      "yeuCauMinhChung": true,
+      "thuTu": 2
+    }
+  ],
+  "phieuDanhGias": [
+    {
+      "maPhieu": "PH20261_160",
+      "maSV": "50.01.104.160",
+      "maDot": "DOT2026_1",
+      "ngayNop": "2026-12-10",
+      "trangThai": "DA_NOP",
+      "tongDiemSV": 85,
+      "tongDiemLop": null,
+      "tongDiemKhoa": null,
+      "tongDiemChinhThuc": null,
+      "xepLoai": null,
+      "soQuyetDinh": null
+    },
+    {
+      "maPhieu": "PH20261_027",
+      "maSV": "50.01.104.027",
+      "maDot": "DOT2026_1",
+      "ngayNop": "2026-12-09",
+      "trangThai": "DA_DUYET_LOP",
+      "tongDiemSV": 94,
+      "tongDiemLop": 92,
+      "tongDiemKhoa": null,
+      "tongDiemChinhThuc": null,
+      "xepLoai": null,
+      "soQuyetDinh": null
+    },
+    {
+      "maPhieu": "PH20261_092",
+      "maSV": "50.01.104.092",
+      "maDot": "DOT2026_1",
+      "ngayNop": "2026-12-09",
+      "trangThai": "DA_DUYET_LOP",
+      "tongDiemSV": 84,
+      "tongDiemLop": 84,
+      "tongDiemKhoa": null,
+      "tongDiemChinhThuc": null,
+      "xepLoai": null,
+      "soQuyetDinh": null
+    },
+    {
+      "maPhieu": "PH20261_045",
+      "maSV": "50.01.104.045",
+      "maDot": "DOT2026_1",
+      "ngayNop": null,
+      "trangThai": "DA_TAO",
+      "tongDiemSV": 70,
+      "tongDiemLop": null,
+      "tongDiemKhoa": null,
+      "tongDiemChinhThuc": null,
+      "xepLoai": null,
+      "soQuyetDinh": null
+    },
+    {
+      "maPhieu": "PH20261_012",
+      "maSV": "50.01.104.012",
+      "maDot": "DOT2026_1",
+      "ngayNop": "2026-12-11",
+      "trangThai": "DA_NOP",
+      "tongDiemSV": 88,
+      "tongDiemLop": null,
+      "tongDiemKhoa": null,
+      "tongDiemChinhThuc": null,
+      "xepLoai": null,
+      "soQuyetDinh": null
+    },
+    {
+      "maPhieu": "PH20261_201",
+      "maSV": "50.01.104.201",
+      "maDot": "DOT2026_1",
+      "ngayNop": "2026-12-07",
+      "trangThai": "DA_DUYET_KHOA",
+      "tongDiemSV": 89,
+      "tongDiemLop": 89,
+      "tongDiemKhoa": 89,
+      "tongDiemChinhThuc": null,
+      "xepLoai": "T\u1ED1t",
+      "soQuyetDinh": null
+    },
+    {
+      "maPhieu": "PH20261_202",
+      "maSV": "50.01.104.202",
+      "maDot": "DOT2026_1",
+      "ngayNop": "2026-12-08",
+      "trangThai": "DA_DUYET_KHOA",
+      "tongDiemSV": 72,
+      "tongDiemLop": 72,
+      "tongDiemKhoa": 72,
+      "tongDiemChinhThuc": null,
+      "xepLoai": "Kh\u00E1",
+      "soQuyetDinh": null
+    },
+    {
+      "maPhieu": "PH20252_160",
+      "maSV": "50.01.104.160",
+      "maDot": "DOT2025_2",
+      "ngayNop": "2026-05-12",
+      "trangThai": "DA_CHOT_CTSV",
+      "tongDiemSV": 91,
+      "tongDiemLop": 91,
+      "tongDiemKhoa": 91,
+      "tongDiemChinhThuc": 91,
+      "xepLoai": "Xu\u1EA5t s\u1EAFc",
+      "soQuyetDinh": "Q\u0110 s\u1ED1 1420/Q\u0110-\u0110HSP ng\u00E0y 25/06/2026"
+    },
+    {
+      "maPhieu": "PH20251_160",
+      "maSV": "50.01.104.160",
+      "maDot": "DOT2025_1",
+      "ngayNop": "2025-11-10",
+      "trangThai": "DA_CHOT_CTSV",
+      "tongDiemSV": 84,
+      "tongDiemLop": 84,
+      "tongDiemKhoa": 84,
+      "tongDiemChinhThuc": 84,
+      "xepLoai": "T\u1ED1t",
+      "soQuyetDinh": "Q\u0110 s\u1ED1 215/Q\u0110-\u0110HSP ng\u00E0y 20/01/2026"
+    }
+  ],
+  "chiTietPhieus": [
+    {
+      "maChiTiet": "CT_PH20261_160_TC01.1.1",
+      "maPhieu": "PH20261_160",
+      "maTieuChi": "TC01.1.1",
+      "diemSV": 2,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_160_TC01.1.2",
+      "maPhieu": "PH20261_160",
+      "maTieuChi": "TC01.1.2",
+      "diemSV": 2,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_160_TC01.2",
+      "maPhieu": "PH20261_160",
+      "maTieuChi": "TC01.2",
+      "diemSV": 5,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_160_TC01.3",
+      "maPhieu": "PH20261_160",
+      "maTieuChi": "TC01.3",
+      "diemSV": 8,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_160_TC02.1",
+      "maPhieu": "PH20261_160",
+      "maTieuChi": "TC02.1",
+      "diemSV": 15,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_160_TC02.2",
+      "maPhieu": "PH20261_160",
+      "maTieuChi": "TC02.2",
+      "diemSV": 10,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_160_TC03.1",
+      "maPhieu": "PH20261_160",
+      "maTieuChi": "TC03.1",
+      "diemSV": 8,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_160_TC03.2",
+      "maPhieu": "PH20261_160",
+      "maTieuChi": "TC03.2",
+      "diemSV": 10,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_160_TC04.1",
+      "maPhieu": "PH20261_160",
+      "maTieuChi": "TC04.1",
+      "diemSV": 15,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_160_TC04.2",
+      "maPhieu": "PH20261_160",
+      "maTieuChi": "TC04.2",
+      "diemSV": 6,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_160_TC05.1",
+      "maPhieu": "PH20261_160",
+      "maTieuChi": "TC05.1",
+      "diemSV": 0,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_160_TC05.2",
+      "maPhieu": "PH20261_160",
+      "maTieuChi": "TC05.2",
+      "diemSV": 4,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_027_TC01.1.1",
+      "maPhieu": "PH20261_027",
+      "maTieuChi": "TC01.1.1",
+      "diemSV": 2,
+      "diemLop": 2,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_027_TC01.1.2",
+      "maPhieu": "PH20261_027",
+      "maTieuChi": "TC01.1.2",
+      "diemSV": 2,
+      "diemLop": 2,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_027_TC01.2",
+      "maPhieu": "PH20261_027",
+      "maTieuChi": "TC01.2",
+      "diemSV": 6,
+      "diemLop": 6,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_027_TC01.3",
+      "maPhieu": "PH20261_027",
+      "maTieuChi": "TC01.3",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_027_TC02.1",
+      "maPhieu": "PH20261_027",
+      "maTieuChi": "TC02.1",
+      "diemSV": 15,
+      "diemLop": 15,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_027_TC02.2",
+      "maPhieu": "PH20261_027",
+      "maTieuChi": "TC02.2",
+      "diemSV": 10,
+      "diemLop": 10,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_027_TC03.1",
+      "maPhieu": "PH20261_027",
+      "maTieuChi": "TC03.1",
+      "diemSV": 10,
+      "diemLop": 10,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_027_TC03.2",
+      "maPhieu": "PH20261_027",
+      "maTieuChi": "TC03.2",
+      "diemSV": 8,
+      "diemLop": 6,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": "Ch\u1EC9 tham gia 1 bu\u1ED5i ho\u1EA1t \u0111\u1ED9ng t\u00ECnh nguy\u1EC7n c\u1EA5p Khoa (-2\u0111)"
+    },
+    {
+      "maChiTiet": "CT_PH20261_027_TC04.1",
+      "maPhieu": "PH20261_027",
+      "maTieuChi": "TC04.1",
+      "diemSV": 15,
+      "diemLop": 15,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_027_TC04.2",
+      "maPhieu": "PH20261_027",
+      "maTieuChi": "TC04.2",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_027_TC05.1",
+      "maPhieu": "PH20261_027",
+      "maTieuChi": "TC05.1",
+      "diemSV": 6,
+      "diemLop": 6,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_027_TC05.2",
+      "maPhieu": "PH20261_027",
+      "maTieuChi": "TC05.2",
+      "diemSV": 4,
+      "diemLop": 4,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_092_TC01.1.1",
+      "maPhieu": "PH20261_092",
+      "maTieuChi": "TC01.1.1",
+      "diemSV": 2,
+      "diemLop": 2,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_092_TC01.1.2",
+      "maPhieu": "PH20261_092",
+      "maTieuChi": "TC01.1.2",
+      "diemSV": 2,
+      "diemLop": 2,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_092_TC01.2",
+      "maPhieu": "PH20261_092",
+      "maTieuChi": "TC01.2",
+      "diemSV": 4,
+      "diemLop": 4,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_092_TC01.3",
+      "maPhieu": "PH20261_092",
+      "maTieuChi": "TC01.3",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_092_TC02.1",
+      "maPhieu": "PH20261_092",
+      "maTieuChi": "TC02.1",
+      "diemSV": 15,
+      "diemLop": 15,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_092_TC02.2",
+      "maPhieu": "PH20261_092",
+      "maTieuChi": "TC02.2",
+      "diemSV": 10,
+      "diemLop": 10,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_092_TC03.1",
+      "maPhieu": "PH20261_092",
+      "maTieuChi": "TC03.1",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_092_TC03.2",
+      "maPhieu": "PH20261_092",
+      "maTieuChi": "TC03.2",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_092_TC04.1",
+      "maPhieu": "PH20261_092",
+      "maTieuChi": "TC04.1",
+      "diemSV": 15,
+      "diemLop": 15,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_092_TC04.2",
+      "maPhieu": "PH20261_092",
+      "maTieuChi": "TC04.2",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_092_TC05.1",
+      "maPhieu": "PH20261_092",
+      "maTieuChi": "TC05.1",
+      "diemSV": 4,
+      "diemLop": 4,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_092_TC05.2",
+      "maPhieu": "PH20261_092",
+      "maTieuChi": "TC05.2",
+      "diemSV": 0,
+      "diemLop": 0,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_045_TC01.1.1",
+      "maPhieu": "PH20261_045",
+      "maTieuChi": "TC01.1.1",
+      "diemSV": 2,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_045_TC01.1.2",
+      "maPhieu": "PH20261_045",
+      "maTieuChi": "TC01.1.2",
+      "diemSV": 2,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_045_TC01.2",
+      "maPhieu": "PH20261_045",
+      "maTieuChi": "TC01.2",
+      "diemSV": 3,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_045_TC01.3",
+      "maPhieu": "PH20261_045",
+      "maTieuChi": "TC01.3",
+      "diemSV": 6,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_045_TC02.1",
+      "maPhieu": "PH20261_045",
+      "maTieuChi": "TC02.1",
+      "diemSV": 15,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_045_TC02.2",
+      "maPhieu": "PH20261_045",
+      "maTieuChi": "TC02.2",
+      "diemSV": 10,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_045_TC03.1",
+      "maPhieu": "PH20261_045",
+      "maTieuChi": "TC03.1",
+      "diemSV": 6,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_045_TC03.2",
+      "maPhieu": "PH20261_045",
+      "maTieuChi": "TC03.2",
+      "diemSV": 6,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_045_TC04.1",
+      "maPhieu": "PH20261_045",
+      "maTieuChi": "TC04.1",
+      "diemSV": 15,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_045_TC04.2",
+      "maPhieu": "PH20261_045",
+      "maTieuChi": "TC04.2",
+      "diemSV": 5,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_045_TC05.1",
+      "maPhieu": "PH20261_045",
+      "maTieuChi": "TC05.1",
+      "diemSV": 0,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_045_TC05.2",
+      "maPhieu": "PH20261_045",
+      "maTieuChi": "TC05.2",
+      "diemSV": 0,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_012_TC01.1.1",
+      "maPhieu": "PH20261_012",
+      "maTieuChi": "TC01.1.1",
+      "diemSV": 2,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_012_TC01.1.2",
+      "maPhieu": "PH20261_012",
+      "maTieuChi": "TC01.1.2",
+      "diemSV": 2,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_012_TC01.2",
+      "maPhieu": "PH20261_012",
+      "maTieuChi": "TC01.2",
+      "diemSV": 6,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_012_TC01.3",
+      "maPhieu": "PH20261_012",
+      "maTieuChi": "TC01.3",
+      "diemSV": 10,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_012_TC02.1",
+      "maPhieu": "PH20261_012",
+      "maTieuChi": "TC02.1",
+      "diemSV": 15,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_012_TC02.2",
+      "maPhieu": "PH20261_012",
+      "maTieuChi": "TC02.2",
+      "diemSV": 10,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_012_TC03.1",
+      "maPhieu": "PH20261_012",
+      "maTieuChi": "TC03.1",
+      "diemSV": 8,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_012_TC03.2",
+      "maPhieu": "PH20261_012",
+      "maTieuChi": "TC03.2",
+      "diemSV": 8,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_012_TC04.1",
+      "maPhieu": "PH20261_012",
+      "maTieuChi": "TC04.1",
+      "diemSV": 15,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_012_TC04.2",
+      "maPhieu": "PH20261_012",
+      "maTieuChi": "TC04.2",
+      "diemSV": 8,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_012_TC05.1",
+      "maPhieu": "PH20261_012",
+      "maTieuChi": "TC05.1",
+      "diemSV": 0,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_012_TC05.2",
+      "maPhieu": "PH20261_012",
+      "maTieuChi": "TC05.2",
+      "diemSV": 4,
+      "diemLop": null,
+      "diemKhoa": null,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_201_TC01.1.1",
+      "maPhieu": "PH20261_201",
+      "maTieuChi": "TC01.1.1",
+      "diemSV": 2,
+      "diemLop": 2,
+      "diemKhoa": 2,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_201_TC01.1.2",
+      "maPhieu": "PH20261_201",
+      "maTieuChi": "TC01.1.2",
+      "diemSV": 2,
+      "diemLop": 2,
+      "diemKhoa": 2,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_201_TC01.2",
+      "maPhieu": "PH20261_201",
+      "maTieuChi": "TC01.2",
+      "diemSV": 5,
+      "diemLop": 5,
+      "diemKhoa": 5,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_201_TC01.3",
+      "maPhieu": "PH20261_201",
+      "maTieuChi": "TC01.3",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": 8,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_201_TC02.1",
+      "maPhieu": "PH20261_201",
+      "maTieuChi": "TC02.1",
+      "diemSV": 15,
+      "diemLop": 15,
+      "diemKhoa": 15,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_201_TC02.2",
+      "maPhieu": "PH20261_201",
+      "maTieuChi": "TC02.2",
+      "diemSV": 10,
+      "diemLop": 10,
+      "diemKhoa": 10,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_201_TC03.1",
+      "maPhieu": "PH20261_201",
+      "maTieuChi": "TC03.1",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": 8,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_201_TC03.2",
+      "maPhieu": "PH20261_201",
+      "maTieuChi": "TC03.2",
+      "diemSV": 10,
+      "diemLop": 10,
+      "diemKhoa": 10,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_201_TC04.1",
+      "maPhieu": "PH20261_201",
+      "maTieuChi": "TC04.1",
+      "diemSV": 15,
+      "diemLop": 15,
+      "diemKhoa": 15,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_201_TC04.2",
+      "maPhieu": "PH20261_201",
+      "maTieuChi": "TC04.2",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": 8,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_201_TC05.1",
+      "maPhieu": "PH20261_201",
+      "maTieuChi": "TC05.1",
+      "diemSV": 6,
+      "diemLop": 6,
+      "diemKhoa": 6,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_201_TC05.2",
+      "maPhieu": "PH20261_201",
+      "maTieuChi": "TC05.2",
+      "diemSV": 0,
+      "diemLop": 0,
+      "diemKhoa": 0,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_202_TC01.1.1",
+      "maPhieu": "PH20261_202",
+      "maTieuChi": "TC01.1.1",
+      "diemSV": 2,
+      "diemLop": 2,
+      "diemKhoa": 2,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_202_TC01.1.2",
+      "maPhieu": "PH20261_202",
+      "maTieuChi": "TC01.1.2",
+      "diemSV": 2,
+      "diemLop": 2,
+      "diemKhoa": 2,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_202_TC01.2",
+      "maPhieu": "PH20261_202",
+      "maTieuChi": "TC01.2",
+      "diemSV": 4,
+      "diemLop": 4,
+      "diemKhoa": 4,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_202_TC01.3",
+      "maPhieu": "PH20261_202",
+      "maTieuChi": "TC01.3",
+      "diemSV": 6,
+      "diemLop": 6,
+      "diemKhoa": 6,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_202_TC02.1",
+      "maPhieu": "PH20261_202",
+      "maTieuChi": "TC02.1",
+      "diemSV": 15,
+      "diemLop": 15,
+      "diemKhoa": 15,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_202_TC02.2",
+      "maPhieu": "PH20261_202",
+      "maTieuChi": "TC02.2",
+      "diemSV": 10,
+      "diemLop": 10,
+      "diemKhoa": 10,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_202_TC03.1",
+      "maPhieu": "PH20261_202",
+      "maTieuChi": "TC03.1",
+      "diemSV": 6,
+      "diemLop": 6,
+      "diemKhoa": 6,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_202_TC03.2",
+      "maPhieu": "PH20261_202",
+      "maTieuChi": "TC03.2",
+      "diemSV": 6,
+      "diemLop": 6,
+      "diemKhoa": 6,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_202_TC04.1",
+      "maPhieu": "PH20261_202",
+      "maTieuChi": "TC04.1",
+      "diemSV": 15,
+      "diemLop": 15,
+      "diemKhoa": 15,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_202_TC04.2",
+      "maPhieu": "PH20261_202",
+      "maTieuChi": "TC04.2",
+      "diemSV": 6,
+      "diemLop": 6,
+      "diemKhoa": 6,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_202_TC05.1",
+      "maPhieu": "PH20261_202",
+      "maTieuChi": "TC05.1",
+      "diemSV": 0,
+      "diemLop": 0,
+      "diemKhoa": 0,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20261_202_TC05.2",
+      "maPhieu": "PH20261_202",
+      "maTieuChi": "TC05.2",
+      "diemSV": 0,
+      "diemLop": 0,
+      "diemKhoa": 0,
+      "diemChot": null,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20252_160_TC01.1.1",
+      "maPhieu": "PH20252_160",
+      "maTieuChi": "TC01.1.1",
+      "diemSV": 2,
+      "diemLop": 2,
+      "diemKhoa": 2,
+      "diemChot": 2,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20252_160_TC01.1.2",
+      "maPhieu": "PH20252_160",
+      "maTieuChi": "TC01.1.2",
+      "diemSV": 2,
+      "diemLop": 2,
+      "diemKhoa": 2,
+      "diemChot": 2,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20252_160_TC01.2",
+      "maPhieu": "PH20252_160",
+      "maTieuChi": "TC01.2",
+      "diemSV": 6,
+      "diemLop": 6,
+      "diemKhoa": 6,
+      "diemChot": 6,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20252_160_TC01.3",
+      "maPhieu": "PH20252_160",
+      "maTieuChi": "TC01.3",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": 8,
+      "diemChot": 8,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20252_160_TC02.1",
+      "maPhieu": "PH20252_160",
+      "maTieuChi": "TC02.1",
+      "diemSV": 15,
+      "diemLop": 15,
+      "diemKhoa": 15,
+      "diemChot": 15,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20252_160_TC02.2",
+      "maPhieu": "PH20252_160",
+      "maTieuChi": "TC02.2",
+      "diemSV": 10,
+      "diemLop": 10,
+      "diemKhoa": 10,
+      "diemChot": 10,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20252_160_TC03.1",
+      "maPhieu": "PH20252_160",
+      "maTieuChi": "TC03.1",
+      "diemSV": 10,
+      "diemLop": 10,
+      "diemKhoa": 10,
+      "diemChot": 10,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20252_160_TC03.2",
+      "maPhieu": "PH20252_160",
+      "maTieuChi": "TC03.2",
+      "diemSV": 10,
+      "diemLop": 10,
+      "diemKhoa": 10,
+      "diemChot": 10,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20252_160_TC04.1",
+      "maPhieu": "PH20252_160",
+      "maTieuChi": "TC04.1",
+      "diemSV": 15,
+      "diemLop": 15,
+      "diemKhoa": 15,
+      "diemChot": 15,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20252_160_TC04.2",
+      "maPhieu": "PH20252_160",
+      "maTieuChi": "TC04.2",
+      "diemSV": 9,
+      "diemLop": 9,
+      "diemKhoa": 9,
+      "diemChot": 9,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20252_160_TC05.1",
+      "maPhieu": "PH20252_160",
+      "maTieuChi": "TC05.1",
+      "diemSV": 0,
+      "diemLop": 0,
+      "diemKhoa": 0,
+      "diemChot": 0,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20252_160_TC05.2",
+      "maPhieu": "PH20252_160",
+      "maTieuChi": "TC05.2",
+      "diemSV": 4,
+      "diemLop": 4,
+      "diemKhoa": 4,
+      "diemChot": 4,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20251_160_TC01.1.1",
+      "maPhieu": "PH20251_160",
+      "maTieuChi": "TC01.1.1",
+      "diemSV": 2,
+      "diemLop": 2,
+      "diemKhoa": 2,
+      "diemChot": 2,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20251_160_TC01.1.2",
+      "maPhieu": "PH20251_160",
+      "maTieuChi": "TC01.1.2",
+      "diemSV": 2,
+      "diemLop": 2,
+      "diemKhoa": 2,
+      "diemChot": 2,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20251_160_TC01.2",
+      "maPhieu": "PH20251_160",
+      "maTieuChi": "TC01.2",
+      "diemSV": 4,
+      "diemLop": 4,
+      "diemKhoa": 4,
+      "diemChot": 4,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20251_160_TC01.3",
+      "maPhieu": "PH20251_160",
+      "maTieuChi": "TC01.3",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": 8,
+      "diemChot": 8,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20251_160_TC02.1",
+      "maPhieu": "PH20251_160",
+      "maTieuChi": "TC02.1",
+      "diemSV": 15,
+      "diemLop": 15,
+      "diemKhoa": 15,
+      "diemChot": 15,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20251_160_TC02.2",
+      "maPhieu": "PH20251_160",
+      "maTieuChi": "TC02.2",
+      "diemSV": 10,
+      "diemLop": 10,
+      "diemKhoa": 10,
+      "diemChot": 10,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20251_160_TC03.1",
+      "maPhieu": "PH20251_160",
+      "maTieuChi": "TC03.1",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": 8,
+      "diemChot": 8,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20251_160_TC03.2",
+      "maPhieu": "PH20251_160",
+      "maTieuChi": "TC03.2",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": 8,
+      "diemChot": 8,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20251_160_TC04.1",
+      "maPhieu": "PH20251_160",
+      "maTieuChi": "TC04.1",
+      "diemSV": 15,
+      "diemLop": 15,
+      "diemKhoa": 15,
+      "diemChot": 15,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20251_160_TC04.2",
+      "maPhieu": "PH20251_160",
+      "maTieuChi": "TC04.2",
+      "diemSV": 8,
+      "diemLop": 8,
+      "diemKhoa": 8,
+      "diemChot": 8,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20251_160_TC05.1",
+      "maPhieu": "PH20251_160",
+      "maTieuChi": "TC05.1",
+      "diemSV": 0,
+      "diemLop": 0,
+      "diemKhoa": 0,
+      "diemChot": 0,
+      "ghiChuDieuChinh": null
+    },
+    {
+      "maChiTiet": "CT_PH20251_160_TC05.2",
+      "maPhieu": "PH20251_160",
+      "maTieuChi": "TC05.2",
+      "diemSV": 4,
+      "diemLop": 4,
+      "diemKhoa": 4,
+      "diemChot": 4,
+      "ghiChuDieuChinh": null
+    }
+  ],
+  "minhChungs": [
+    {
+      "maMinhChung": "MC_160_1",
+      "maChiTiet": "CT_PH20261_160_TC01.2",
+      "tenMinhChung": "Gi\u1EA5y ch\u1EE9ng nh\u1EADn tham gia H\u1ED9i th\u1EA3o NCKH Khoa CNTT",
+      "tenTapTin": "hoi_thao_nckh.pdf",
+      "dinhDang": "pdf",
+      "dungLuongMB": 1.24,
+      "ngayTaiLen": "2026-12-08",
+      "trangThaiDuyet": 1,
+      "ghiChu": null
+    },
+    {
+      "maMinhChung": "MC_160_2",
+      "maChiTiet": "CT_PH20261_160_TC01.3",
+      "tenMinhChung": "B\u1EA3ng \u0111i\u1EC3m h\u1ECDc k\u1EF3 (GPA 3.45/4.0)",
+      "tenTapTin": "bang_diem_hk.pdf",
+      "dinhDang": "pdf",
+      "dungLuongMB": 0.85,
+      "ngayTaiLen": "2026-12-08",
+      "trangThaiDuyet": 1,
+      "ghiChu": null
+    },
+    {
+      "maMinhChung": "MC_160_3",
+      "maChiTiet": "CT_PH20261_160_TC02.2",
+      "tenMinhChung": "X\u00E1c nh\u1EADn ho\u00E0n th\u00E0nh Tu\u1EA7n SHCD \u0111\u1EA7u n\u0103m 2026",
+      "tenTapTin": "shcd_2026.png",
+      "dinhDang": "png",
+      "dungLuongMB": 1.6,
+      "ngayTaiLen": "2026-12-09",
+      "trangThaiDuyet": 1,
+      "ghiChu": null
+    },
+    {
+      "maMinhChung": "MC_160_4",
+      "maChiTiet": "CT_PH20261_160_TC03.1",
+      "tenMinhChung": "Gi\u1EA5y x\u00E1c nh\u1EADn h\u1ED9i thao c\u1EA5p Khoa",
+      "tenTapTin": "hoi_thao_the_thao.jpg",
+      "dinhDang": "jpg",
+      "dungLuongMB": 2.1,
+      "ngayTaiLen": "2026-12-09",
+      "trangThaiDuyet": 1,
+      "ghiChu": null
+    },
+    {
+      "maMinhChung": "MC_160_5",
+      "maChiTiet": "CT_PH20261_160_TC03.2",
+      "tenMinhChung": "Gi\u1EA5y ch\u1EE9ng nh\u1EADn Chi\u1EBFn d\u1ECBch Xu\u00E2n t\u00ECnh nguy\u1EC7n 2026",
+      "tenTapTin": "xuan_tinh_nguyen.pdf",
+      "dinhDang": "pdf",
+      "dungLuongMB": 1.95,
+      "ngayTaiLen": "2026-12-10",
+      "trangThaiDuyet": 1,
+      "ghiChu": null
+    },
+    {
+      "maMinhChung": "MC_160_6",
+      "maChiTiet": "CT_PH20261_160_TC04.2",
+      "tenMinhChung": "X\u00E1c nh\u1EADn tham gia Ng\u00E0y Ch\u1EE7 nh\u1EADt Xanh",
+      "tenTapTin": "chu_nhat_xanh.jpg",
+      "dinhDang": "jpg",
+      "dungLuongMB": 1.4,
+      "ngayTaiLen": "2026-12-10",
+      "trangThaiDuyet": 1,
+      "ghiChu": null
+    },
+    {
+      "maMinhChung": "MC_160_7",
+      "maChiTiet": "CT_PH20261_160_TC05.2",
+      "tenMinhChung": "Gi\u1EA5y khen \u0110o\u00E0n Tr\u01B0\u1EDDng n\u0103m h\u1ECDc 2025-2026",
+      "tenTapTin": "giay_khen_doan_truong.png",
+      "dinhDang": "png",
+      "dungLuongMB": 2.8,
+      "ngayTaiLen": "2026-12-10",
+      "trangThaiDuyet": 1,
+      "ghiChu": null
+    }
+  ],
+  "bienBanHopLops": [
+    {
+      "maBienBan": "BB_DOT20261_5001SPTINA",
+      "maLop": "50.01.SPTIN.A",
+      "maDot": "DOT2026_1",
+      "thoiGianHop": "2026-12-12 14:00",
+      "diaDiem": "Ph\u00F2ng B.204 - C\u01A1 s\u1EDF 280 An D\u01B0\u01A1ng V\u01B0\u01A1ng",
+      "siSoCoMat": 40,
+      "siSoVang": 2,
+      "tyLeDongThuan": 95.2,
+      "yKienNhanXet": "T\u1EADp th\u1EC3 l\u1EDBp 50.01.SPTIN.A \u0111\u00E3 \u0111\u1ED1i so\u00E1t minh ch\u1EE9ng c\u00F4ng khai, th\u1ED1ng nh\u1EA5t b\u1EA3ng \u0111i\u1EC3m r\u00E8n luy\u1EC7n 42 sinh vi\u00EAn v\u00E0 chuy\u1EC3n H\u1ED9i \u0111\u1ED3ng Khoa CNTT x\u00E9t duy\u1EC7t.",
+      "fileBienBanURL": "BienBan_HopLop_5001SPTINA_HK1.pdf",
+      "ngayLap": "2026-12-12"
+    }
+  ],
+  "donKhieuNais": [
+    {
+      "maDon": "KN2026_012",
+      "maPhieu": "PH20261_027",
+      "maSV": "50.01.104.027",
+      "maTieuChi": "TC03.2",
+      "noiDung": "Em c\u00F3 tham gia \u0111\u1EA7y \u0111\u1EE7 chi\u1EBFn d\u1ECBch Xu\u00E2n t\u00ECnh nguy\u1EC7n c\u1EA5p Tr\u01B0\u1EDDng (2 \u0111\u1EE3t) v\u00E0 c\u00F3 gi\u1EA5y ch\u1EE9ng nh\u1EADn b\u1ED5 sung c\u1EE7a BCH \u0110o\u00E0n Tr\u01B0\u1EDDng \u0111\u00EDnh k\u00E8m. K\u00EDnh \u0111\u1EC1 ngh\u1ECB l\u1EDBp v\u00E0 Khoa xem x\u00E9t c\u1EADp nh\u1EADt l\u1EA1i m\u1EE9c \u0111i\u1EC3m 8/10 cho m\u1EE5c 3.2.",
+      "fileDinhKem": "chung_nhan_xtn_bo_sung.pdf",
+      "ngayGui": "2026-12-13",
+      "trangThai": "CHO_XU_LY",
+      "ketQuaPhanHoi": null,
+      "diemSauXuLy": null,
+      "nguoiXuLy": null,
+      "ngayGiaiQuyet": null
+    },
+    {
+      "maDon": "KN2025_009",
+      "maPhieu": "PH20252_160",
+      "maSV": "50.01.104.160",
+      "maTieuChi": "TC01.2",
+      "noiDung": "C\u1EADp nh\u1EADt \u0111i\u1EC3m c\u1ED9ng th\u00E0nh vi\u00EAn CLB H\u1ECDc thu\u1EADt Khoa CNTT h\u1ECDc k\u1EF3 2.",
+      "fileDinhKem": "xac_nhan_clb.jpg",
+      "ngayGui": "2026-06-02",
+      "trangThai": "CHAP_NHAN",
+      "ketQuaPhanHoi": "\u0110\u00E3 \u0111\u1ED1i chi\u1EBFu danh s\u00E1ch BCH \u0110o\u00E0n Khoa, c\u1ED9ng b\u1ED5 sung \u002B2 \u0111i\u1EC3m m\u1EE5c 1.2.",
+      "diemSauXuLy": 6,
+      "nguoiXuLy": "PGS.TS. Nguy\u1EC5n V\u0103n An",
+      "ngayGiaiQuyet": "2026-06-05"
+    }
+  ],
+  "nhatKys": [
+    {
+      "id": "NK001",
+      "thoiGian": "2026-11-01 08:00",
+      "nguoiThucHien": "TS. Nguy\u1EC5n Qu\u1ED1c B\u1EA3o",
+      "vaiTro": "ADMIN_CTSV",
+      "hanhDong": "M\u1EDF \u0111\u1EE3t \u0111\u00E1nh gi\u00E1",
+      "chiTiet": "K\u00EDch ho\u1EA1t \u0111\u1EE3t DOT2026_1 (HK1 2026-2027)"
+    },
+    {
+      "id": "NK002",
+      "thoiGian": "2026-12-10 15:22",
+      "nguoiThucHien": "Nguy\u1EC5n Thanh Th\u1EE7y (50.01.104.160)",
+      "vaiTro": "SINH_VIEN",
+      "hanhDong": "N\u1ED9p phi\u1EBFu t\u1EF1 \u0111\u00E1nh gi\u00E1",
+      "chiTiet": "N\u1ED9p phi\u1EBFu PH20261_160 v\u1EDBi t\u1ED5ng \u0111i\u1EC3m t\u1EF1 ch\u1EA5m 85/100"
+    },
+    {
+      "id": "NK003",
+      "thoiGian": "2026-12-12 16:05",
+      "nguoiThucHien": "Ph\u1EA1m Qu\u1EF3nh Anh (50.01.104.201)",
+      "vaiTro": "BCS",
+      "hanhDong": "L\u1EADp bi\u00EAn b\u1EA3n \u0026 duy\u1EC7t l\u1EDBp",
+      "chiTiet": "L\u1EADp bi\u00EAn b\u1EA3n BB_DOT20261_5001SPTINA (\u0111\u1ED3ng thu\u1EADn 95.2%), chuy\u1EC3n Khoa CNTT"
+    }
+  ]
+}
