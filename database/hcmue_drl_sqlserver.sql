@@ -66,15 +66,18 @@ CREATE TABLE DotDanhGia (
     )
 );
 
--- 6. Bảng Tiêu chí (cây phân cấp, RB6)
+-- 6. Bảng Tiêu chí (cây phân cấp, RB6 — hỗ trợ điểm thập phân và điểm trừ theo QĐ 2000)
 CREATE TABLE TieuChi (
     maTieuChi VARCHAR(20) PRIMARY KEY,
     tenTieuChi NVARCHAR(300) NOT NULL,
     maTieuChiCha VARCHAR(20) NULL REFERENCES TieuChi(maTieuChi),
-    diemToiDa INT NOT NULL CHECK (diemToiDa >= 0 AND diemToiDa <= 100),
-    diemMacDinh INT NOT NULL DEFAULT 0 CHECK (diemMacDinh >= 0),
+    diemToiDa FLOAT NOT NULL CHECK (diemToiDa >= -100 AND diemToiDa <= 100),
+    diemMacDinh FLOAT NOT NULL DEFAULT 0 CHECK (diemMacDinh >= -100 AND diemMacDinh <= 100),
     yeuCauMinhChung BIT NOT NULL DEFAULT 0,
     thuTu INT NOT NULL DEFAULT 1,
+    loaiNhap VARCHAR(20) NOT NULL DEFAULT 'NUMBER' CHECK (loaiNhap IN ('GROUP', 'CHECKBOX', 'RADIO', 'NUMBER')),
+    nhomRadio VARCHAR(30) NULL,
+    ghiChu NVARCHAR(200) NULL,
     CONSTRAINT CK_RB6_KhongTuThamChieu CHECK (maTieuChiCha <> maTieuChi)
 );
 
@@ -87,10 +90,10 @@ CREATE TABLE PhieuDanhGiaRenLuyen (
     trangThai VARCHAR(30) NOT NULL CHECK (trangThai IN (
         'DA_TAO', 'DA_NOP', 'YEU_CAU_BO_SUNG', 'DA_DUYET_LOP', 'DA_DUYET_KHOA', 'DA_CHOT_CTSV'
     )),
-    tongDiemSV INT NOT NULL DEFAULT 0 CHECK (tongDiemSV BETWEEN 0 AND 100),
-    tongDiemLop INT NULL CHECK (tongDiemLop BETWEEN 0 AND 100),
-    tongDiemKhoa INT NULL CHECK (tongDiemKhoa BETWEEN 0 AND 100),
-    tongDiemChinhThuc INT NULL CHECK (tongDiemChinhThuc BETWEEN 0 AND 100),
+    tongDiemSV FLOAT NOT NULL DEFAULT 0 CHECK (tongDiemSV BETWEEN 0 AND 100),
+    tongDiemLop FLOAT NULL CHECK (tongDiemLop BETWEEN 0 AND 100),
+    tongDiemKhoa FLOAT NULL CHECK (tongDiemKhoa BETWEEN 0 AND 100),
+    tongDiemChinhThuc FLOAT NULL CHECK (tongDiemChinhThuc BETWEEN 0 AND 100),
     xepLoai NVARCHAR(30) NULL,
     soQuyetDinh NVARCHAR(100) NULL,
     CONSTRAINT UQ_RB2_SinhVien_Dot UNIQUE (maSV, maDot)
@@ -101,19 +104,20 @@ CREATE TABLE ChiTietPhieuDanhGia (
     maChiTiet VARCHAR(50) PRIMARY KEY,
     maPhieu VARCHAR(30) NOT NULL REFERENCES PhieuDanhGiaRenLuyen(maPhieu),
     maTieuChi VARCHAR(20) NOT NULL REFERENCES TieuChi(maTieuChi),
-    diemSV INT NOT NULL DEFAULT 0 CHECK (diemSV >= 0),
-    diemLop INT NULL CHECK (diemLop >= 0),
-    diemKhoa INT NULL CHECK (diemKhoa >= 0),
-    diemChot INT NULL CHECK (diemChot >= 0),
+    diemSV FLOAT NOT NULL DEFAULT 0 CHECK (diemSV BETWEEN -100 AND 100),
+    diemLop FLOAT NULL CHECK (diemLop BETWEEN -100 AND 100),
+    diemKhoa FLOAT NULL CHECK (diemKhoa BETWEEN -100 AND 100),
+    diemChot FLOAT NULL CHECK (diemChot BETWEEN -100 AND 100),
     ghiChuDieuChinh NVARCHAR(300) NULL,
     CONSTRAINT UQ_RB3_Phieu_TieuChi UNIQUE (maPhieu, maTieuChi),
     CONSTRAINT CK_RB10_GhiChuDieuChinh CHECK (
-        (
-            (diemLop IS NOT NULL AND diemLop <> diemSV) OR
-            (diemKhoa IS NOT NULL AND diemLop IS NOT NULL AND diemKhoa <> diemLop) OR
-            (diemChot IS NOT NULL AND diemKhoa IS NOT NULL AND diemChot <> diemKhoa)
-        ) AND (ghiChuDieuChinh IS NULL OR LTRIM(RTRIM(ghiChuDieuChinh)) = '')
-        = 0 -- Không cho phép lệch điểm mà thiếu ghi chú
+        NOT (
+            (
+                (diemLop IS NOT NULL AND diemLop <> diemSV) OR
+                (diemKhoa IS NOT NULL AND diemLop IS NOT NULL AND diemKhoa <> diemLop) OR
+                (diemChot IS NOT NULL AND diemKhoa IS NOT NULL AND diemChot <> diemKhoa)
+            ) AND (ghiChuDieuChinh IS NULL OR LTRIM(RTRIM(ghiChuDieuChinh)) = '')
+        )
     )
 );
 
@@ -155,10 +159,21 @@ CREATE TABLE DonKhieuNai (
     noiDung NVARCHAR(1000) NOT NULL,
     fileDinhKem NVARCHAR(255) NULL,
     ngayGui DATE NOT NULL,
-    trangThai VARCHAR(20) NOT NULL CHECK (trangThai IN ('CHO_XU_LY', 'CHAP_NHAN', 'TU_CHOI')),
+    trangThai VARCHAR(20) NOT NULL CHECK (trangThai IN ('CHO_XU_LY', 'CHUYEN_KHOA', 'CHAP_NHAN', 'TU_CHOI')),
+    capXuLy VARCHAR(20) NOT NULL DEFAULT 'LOP' CHECK (capXuLy IN ('LOP', 'KHOA')),
     ketQuaPhanHoi NVARCHAR(500) NULL,
-    diemSauXuLy INT NULL,
+    diemSauXuLy FLOAT NULL,
     nguoiXuLy NVARCHAR(120) NULL,
     ngayGiaiQuyet DATE NULL
+);
+
+-- 12. Bảng Nhật ký thao tác (Audit Log - UC 2.21)
+CREATE TABLE NhatKyThaoTac (
+    id VARCHAR(30) PRIMARY KEY,
+    thoiGian VARCHAR(30) NOT NULL,
+    nguoiThucHien NVARCHAR(120) NOT NULL,
+    vaiTro VARCHAR(30) NOT NULL,
+    hanhDong NVARCHAR(150) NOT NULL,
+    chiTiet NVARCHAR(500) NULL
 );
 GO

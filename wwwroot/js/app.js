@@ -29,8 +29,30 @@ const STATUS_MAP = {
   DA_CHOT_CTSV: { label: "Đã công bố chính thức", cls: "badge-success" }
 };
 
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function badgeHtml(status) {
   const s = STATUS_MAP[status] || { label: status || "Chưa tạo", cls: "badge-neutral" };
+  return `<span class="badge ${s.cls}">${s.label}</span>`;
+}
+
+// Chuyển mã trạng thái khiếu nại sang tiếng Việt dễ đọc
+const KN_STATUS_MAP = {
+  CHO_XU_LY: { label: "Chờ xử lý", cls: "badge-warn" },
+  CHUYEN_KHOA: { label: "Đã chuyển lên Khoa", cls: "badge-info" },
+  CHAP_NHAN: { label: "Đã chấp nhận", cls: "badge-success" },
+  TU_CHOI: { label: "Từ chối", cls: "badge-danger" }
+};
+
+function knStatusBadge(status) {
+  const s = KN_STATUS_MAP[status] || { label: status || "Chờ xử lý", cls: "badge-neutral" };
   return `<span class="badge ${s.cls}">${s.label}</span>`;
 }
 
@@ -81,99 +103,183 @@ function closeModal() {
 // INIT & LOGIN
 // ============================================================================
 async function init() {
-  state.overview = await api("/api/overview");
-  const openDot = state.overview.dots.find(d => d.trangThai === "DANG_MO") || state.overview.dots[0];
-  state.currentDot = openDot?.maDot || "";
+  try {
+    state.overview = await api("/api/overview");
+    const openDot = state.overview.dots.find(d => d.trangThai === "DANG_MO") || state.overview.dots[0];
+    const savedDot = sessionStorage.getItem("hcmue_drl_current_dot");
+    const hasSavedDot = savedDot && state.overview.dots.some(d => d.maDot === savedDot);
+    state.currentDot = hasSavedDot ? savedDot : (openDot?.maDot || "");
 
-  const savedUser = sessionStorage.getItem("hcmue_drl_user");
-  if (savedUser) {
-    state.user = JSON.parse(savedUser);
-    setupAuthenticatedShell();
-  } else {
-    renderLogin();
+    const savedUser = sessionStorage.getItem("hcmue_drl_user");
+    if (savedUser) {
+      state.user = JSON.parse(savedUser);
+      setupAuthenticatedShell();
+    } else {
+      renderLogin();
+    }
+  } catch (err) {
+    document.getElementById("appRoot").innerHTML = `
+      <div class="panel" style="max-width:520px;margin:40px auto;">
+        <div class="panel-body" style="text-align:center;padding:24px;">
+          <div class="alert alert-danger" style="text-align:left;margin-bottom:14px;">
+            <b>Không thể tải dữ liệu hệ thống:</b> ${escapeHtml(err?.message || "Máy chủ chưa sẵn sàng hoặc đang khởi động.")}
+          </div>
+          <button class="btn btn-primary" onclick="location.reload()">Thử lại</button>
+        </div>
+      </div>
+    `;
   }
 }
 
+let cachedDemoAccounts = null;
+
 async function renderLogin() {
+  document.body.classList.add("login-mode");
   document.getElementById("userBar").innerHTML = `<span class="role-tag">Chưa đăng nhập</span>`;
   document.getElementById("subnav").classList.add("hidden");
 
-  const demos = await api("/api/auth/demo-accounts");
   const openDot = state.overview.dots.find(d => d.trangThai === "DANG_MO");
+  const rememberedUser = localStorage.getItem("hcmue_remember_user") || "";
+  const rememberedRole = localStorage.getItem("hcmue_remember_role") || "SV";
 
   document.getElementById("appRoot").innerHTML = `
-    <div class="login-shell">
-      <div class="login-info">
-        <div>
-          <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.6px;opacity:0.8;margin-bottom:6px;">
-            Cổng thông tin điện tử — P.CTCT-HSSV
+    <div class="login-wrap">
+      <div class="login-card">
+        <div class="login-card-head">
+          <img src="/images/logo-hcmue.png" alt="HCMUE" class="login-logo-img" />
+          <div>
+            <h1 class="login-title">Đăng nhập hệ thống</h1>
+            <p class="login-subtitle">Cổng Quản lý Đánh giá Kết quả Rèn luyện Sinh viên</p>
           </div>
-          <h1 style="font-size:20px;margin:0 0 12px;line-height:1.35;">
-            Hệ thống Quản lý &amp; Đánh giá Kết quả Rèn luyện Sinh viên
-          </h1>
-          <p style="font-size:13.5px;opacity:0.9;margin:0 0 18px;">
-            Triển khai theo Thông tư 16/2015/TT-BGDĐT và Quyết định số 2000/QĐ-ĐHSP của Trường Đại học Sư phạm TP. Hồ Chí Minh.
-          </p>
-          ${openDot ? `
-          <div style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.22);padding:12px;border-radius:4px;font-size:12.5px;">
-            <div style="font-weight:700;margin-bottom:6px;">ĐỢT ĐANG MỞ: ${openDot.tenDot}</div>
-            <div>• Tự đánh giá (SV): <b>${openDot.ngayBD_SV}</b> đến <b>${openDot.ngayKT_SV}</b></div>
-            <div>• Hạn xét duyệt cấp Lớp: <b>${openDot.ngayKT_Lop}</b></div>
-            <div>• Hạn xét duyệt cấp Khoa: <b>${openDot.ngayKT_Khoa}</b></div>
-            <div>• Ngày công bố dự kiến: <b>${openDot.ngayCongBo}</b></div>
-          </div>` : ""}
         </div>
-        <div style="font-size:12px;opacity:0.75;margin-top:20px;">
-          CSDL mẫu đã được khởi tạo sẵn (không cần đăng ký tài khoản). Mật khẩu mặc định của tất cả tài khoản mẫu là <b>123456</b>.
-        </div>
-      </div>
 
-      <div class="login-form-pane">
-        <h2 style="margin:0 0 14px;font-size:17px;color:var(--navy-900);">Đăng nhập hệ thống</h2>
-        <div id="loginAlert"></div>
-        <form id="loginForm" onsubmit="handleLogin(event)">
-          <div class="field">
-            <label>Vai trò truy cập</label>
-            <div style="display:flex;gap:14px;padding:4px 0;">
-              <label style="display:flex;align-items:center;gap:5px;font-weight:500;cursor:pointer;">
-                <input type="radio" name="roleType" value="SV" checked /> Sinh viên / BCS Lớp
-              </label>
-              <label style="display:flex;align-items:center;gap:5px;font-weight:500;cursor:pointer;">
-                <input type="radio" name="roleType" value="CB" /> Cán bộ / CVHT / Khoa / P.CTCT
-              </label>
+        <div class="login-card-body">
+          <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="field">
+              <label>Vai trò truy cập<span class="req-star">*</span></label>
+              <div class="role-radio-group">
+                <label class="role-radio-item">
+                  <input type="radio" name="roleType" value="SV" ${rememberedRole === "SV" ? "checked" : ""} onchange="updateLoginPlaceholder()" />
+                  Sinh viên
+                </label>
+                <label class="role-radio-item">
+                  <input type="radio" name="roleType" value="CB" ${rememberedRole === "CB" ? "checked" : ""} onchange="updateLoginPlaceholder()" />
+                  Cán bộ / Giảng viên
+                </label>
+                <label class="role-radio-item">
+                  <input type="radio" name="roleType" value="CB_KHOA" ${rememberedRole === "CB_KHOA" ? "checked" : ""} onchange="updateLoginPlaceholder()" />
+                  Cán bộ Khoa
+                </label>
+              </div>
             </div>
-          </div>
-          <div class="field">
-            <label for="loginUser">MSSV / Mã cán bộ / Email</label>
-            <input id="loginUser" class="input" value="50.01.104.160" required />
-          </div>
-          <div class="field">
-            <label for="loginPass">Mật khẩu</label>
-            <input id="loginPass" type="password" class="input" value="123456" required />
-          </div>
-          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:4px;">Đăng nhập</button>
-        </form>
 
-        <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-color);">
-          <div style="font-size:12.5px;font-weight:700;color:var(--text-secondary);">Đăng nhập nhanh theo vai trò (DB có sẵn):</div>
-          <div class="demo-grid">
-            ${demos.sinhViens.slice(0, 3).map(s => `
-              <button type="button" class="demo-btn" onclick="quickLogin('SV','${s.maSV}')">
-                <span><b>${s.hoTen}</b> (${s.maSV}) — Lớp ${s.maLop}</span>
-                <span class="badge ${s.isBCS ? 'badge-warn' : 'badge-info'}">${s.isBCS ? 'BCS Lớp' : 'Sinh viên'}</span>
-              </button>
-            `).join("")}
-            ${demos.canBos.map(c => `
-              <button type="button" class="demo-btn" onclick="quickLogin('CB','${c.maCB}')">
-                <span><b>${c.hoTen}</b> (${c.maCB})</span>
-                <span class="badge badge-neutral">${c.vaiTro}</span>
-              </button>
-            `).join("")}
-          </div>
+            <div class="field">
+              <label for="loginUser">Tên đăng nhập — MSSV / Mã CB / Email<span class="req-star">*</span></label>
+              <input id="loginUser" class="input" value="${escapeHtml(rememberedUser)}" placeholder="Nhập MSSV, Mã cán bộ hoặc Email" autocomplete="username" required />
+            </div>
+
+            <div class="field">
+              <label for="loginPass">Mật khẩu<span class="req-star">*</span></label>
+              <div class="password-wrap">
+                <input id="loginPass" type="password" class="input" placeholder="Nhập mật khẩu" autocomplete="current-password" required />
+                <button type="button" class="password-toggle" onclick="togglePasswordVisibility()" aria-label="Hiện hoặc ẩn mật khẩu" title="Hiện / ẩn mật khẩu">
+                  <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="login-options">
+              <label class="remember-check">
+                <input type="checkbox" id="rememberMe" ${rememberedUser ? "checked" : ""} />
+                Ghi nhớ đăng nhập
+              </label>
+              <a href="#" class="forgot-link" onclick="openForgotPasswordModal(event)">Quên mật khẩu?</a>
+            </div>
+
+            <div id="loginAlert" style="margin-bottom:10px;"></div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;padding:9px 14px;">Đăng nhập hệ thống</button>
+            <button type="button" class="btn" style="width:100%;margin-top:8px;padding:8px 14px;" onclick="openSsoDemoModal()">Đăng nhập qua tài khoản HCMUE</button>
+          </form>
         </div>
       </div>
+
+      ${openDot ? `
+      <div class="login-period-note">
+        Đợt đang mở: <b>${escapeHtml(openDot.tenDot)}</b> — Hạn SV tự đánh giá: <b>${escapeHtml(openDot.ngayKT_SV)}</b>
+      </div>` : ""}
     </div>
   `;
+  updateLoginPlaceholder();
+}
+
+function updateLoginPlaceholder() {
+  const input = document.getElementById("loginUser");
+  const selected = document.querySelector('input[name="roleType"]:checked')?.value;
+  if (!input) return;
+  if (selected === "SV") input.placeholder = "VD: 50.01.104.160 hoặc Email sinh viên";
+  else if (selected === "CB_KHOA") input.placeholder = "VD: CB_KHOA_CNTT hoặc Email cán bộ Khoa";
+  else input.placeholder = "VD: CB_CVHT_01, CB_CTSV_01 hoặc Email";
+}
+
+function togglePasswordVisibility() {
+  const input = document.getElementById("loginPass");
+  const icon = document.getElementById("eyeIcon");
+  if (!input) return;
+  const isHidden = input.type === "password";
+  input.type = isHidden ? "text" : "password";
+  if (icon) {
+    icon.innerHTML = isHidden
+      ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line>`
+      : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>`;
+  }
+}
+
+function openForgotPasswordModal(e) {
+  e.preventDefault();
+  openModal("Quên mật khẩu?", `
+    <p style="margin-top:0;">Hệ thống sử dụng tài khoản được cấp bởi Trường Đại học Sư phạm TP. Hồ Chí Minh.</p>
+    <ul style="padding-left:18px;margin:8px 0 14px;color:var(--text-secondary);">
+      <li><b>Sinh viên:</b> Liên hệ Cố vấn học tập hoặc Phòng CTCT-HSSV để được cấp lại mật khẩu.</li>
+      <li><b>Tài khoản mẫu (Demo):</b> Mật khẩu mặc định là <code>123456</code>.</li>
+    </ul>
+    <div style="text-align:right;">
+      <button class="btn btn-primary btn-sm" onclick="closeModal()">Đã hiểu</button>
+    </div>
+  `);
+}
+
+async function openSsoDemoModal() {
+  try {
+    if (!cachedDemoAccounts) {
+      cachedDemoAccounts = await api("/api/auth/demo-accounts");
+    }
+    const demos = cachedDemoAccounts;
+    openModal("Đăng nhập nhanh — Tài khoản HCMUE (Demo)", `
+      <p style="margin:0 0 10px;font-size:13px;color:var(--text-secondary);">
+        Chọn nhanh một tài khoản mẫu có sẵn trong CSDL (mật khẩu mặc định: <code>123456</code>):
+      </p>
+      <div class="demo-grid">
+        ${demos.sinhViens.slice(0, 3).map(s => `
+          <button type="button" class="demo-btn" onclick="closeModal(); quickLogin('SV','${s.maSV}')">
+            <span><b>${escapeHtml(s.hoTen)}</b> (${escapeHtml(s.maSV)}) — Lớp ${escapeHtml(s.maLop)}</span>
+            <span class="badge ${s.isBCS ? 'badge-warn' : 'badge-info'}">${s.isBCS ? 'BCS Lớp' : 'Sinh viên'}</span>
+          </button>
+        `).join("")}
+        ${demos.canBos.map(c => `
+          <button type="button" class="demo-btn" onclick="closeModal(); quickLogin('CB','${c.maCB}')">
+            <span><b>${escapeHtml(c.hoTen)}</b> (${escapeHtml(c.maCB)})</span>
+            <span class="badge badge-neutral">${escapeHtml(c.vaiTro)}</span>
+          </button>
+        `).join("")}
+      </div>
+    `);
+  } catch (err) {
+    showAlert("loginAlert", "danger", err.message || "Không tải được danh sách tài khoản.");
+  }
 }
 
 async function quickLogin(roleType, username) {
@@ -192,25 +298,37 @@ async function quickLogin(roleType, username) {
 
 async function handleLogin(e) {
   e.preventDefault();
-  const roleType = document.querySelector('input[name="roleType"]:checked').value;
+  const selectedRole = document.querySelector('input[name="roleType"]:checked').value;
+  const roleType = selectedRole === "CB_KHOA" ? "CB" : selectedRole;
   const username = document.getElementById("loginUser").value.trim();
   const password = document.getElementById("loginPass").value;
+  const remember = document.getElementById("rememberMe")?.checked;
+
   try {
     const user = await api("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ roleType, username, password })
     });
+    if (remember) {
+      localStorage.setItem("hcmue_remember_user", username);
+      localStorage.setItem("hcmue_remember_role", selectedRole);
+    } else {
+      localStorage.removeItem("hcmue_remember_user");
+      localStorage.removeItem("hcmue_remember_role");
+    }
     state.user = user;
     sessionStorage.setItem("hcmue_drl_user", JSON.stringify(user));
     setupAuthenticatedShell();
   } catch (err) {
-    showAlert("loginAlert", "danger", err.message || "Sai thông tin đăng nhập.");
+    showAlert("loginAlert", "danger", err.message || "Tài khoản hoặc mật khẩu chưa chính xác. Vui lòng kiểm tra lại!");
   }
 }
 
 function logout() {
   state.user = null;
   sessionStorage.removeItem("hcmue_drl_user");
+  sessionStorage.removeItem("hcmue_drl_active_tab");
+  sessionStorage.removeItem("hcmue_drl_current_dot");
   renderLogin();
 }
 
@@ -258,6 +376,7 @@ function getTabsForUser(u) {
 }
 
 function setupAuthenticatedShell() {
+  document.body.classList.remove("login-mode");
   const u = state.user;
   const roleLabel = {
     SINH_VIEN: "Sinh viên",
@@ -279,11 +398,13 @@ function setupAuthenticatedShell() {
   ).join("");
   sel.onchange = () => {
     state.currentDot = sel.value;
+    sessionStorage.setItem("hcmue_drl_current_dot", sel.value);
     renderActiveTab();
   };
 
   const tabs = getTabsForUser(u);
-  state.activeTab = tabs[0].id;
+  const savedTab = sessionStorage.getItem("hcmue_drl_active_tab");
+  state.activeTab = tabs.some(t => t.id === savedTab) ? savedTab : tabs[0].id;
   document.getElementById("subnav").classList.remove("hidden");
   renderTabs(tabs);
   renderActiveTab();
@@ -297,6 +418,7 @@ function renderTabs(tabs) {
 
 function switchTab(tabId) {
   state.activeTab = tabId;
+  sessionStorage.setItem("hcmue_drl_active_tab", tabId);
   renderTabs(getTabsForUser(state.user));
   renderActiveTab();
 }
@@ -322,6 +444,53 @@ function renderActiveTab() {
 // ============================================================================
 // SINH VIÊN: TỰ ĐÁNH GIÁ
 // ============================================================================
+// Tính điểm có giới hạn trần từng mục (20/25/20/25/10) và [0, 100] giống Backend
+function computeTreeScoresClient(tieuChis, leafScoreMap) {
+  const childrenMap = {};
+  for (const tc of tieuChis) {
+    if (tc.maTieuChiCha) {
+      if (!childrenMap[tc.maTieuChiCha]) childrenMap[tc.maTieuChiCha] = [];
+      childrenMap[tc.maTieuChiCha].push(tc);
+    }
+  }
+  const nodeTotals = {};
+  function evalNode(node) {
+    const children = childrenMap[node.maTieuChi];
+    if (!children || children.length === 0) {
+      return Number(leafScoreMap[node.maTieuChi] ?? 0);
+    }
+    let sum = children.reduce((acc, c) => acc + evalNode(c), 0);
+    if (node.diemToiDa > 0) sum = Math.min(Math.max(sum, 0), node.diemToiDa);
+    else if (node.diemToiDa < 0) sum = Math.min(Math.max(sum, node.diemToiDa), 0);
+    sum = Math.round(sum * 100) / 100;
+    nodeTotals[node.maTieuChi] = sum;
+    return sum;
+  }
+  const roots = tieuChis.filter(t => !t.maTieuChiCha);
+  const grandTotal = Math.round(Math.min(Math.max(roots.reduce((a, r) => a + evalNode(r), 0), 0), 100) * 100) / 100;
+  return { nodeTotals, grandTotal };
+}
+
+// Sắp xếp bộ tiêu chí theo đúng thứ tự cây (Cha -> Con theo ThuTu)
+function orderTieuChisTree(list) {
+  const childrenMap = {};
+  for (const t of list) {
+    if (t.maTieuChiCha) {
+      if (!childrenMap[t.maTieuChiCha]) childrenMap[t.maTieuChiCha] = [];
+      childrenMap[t.maTieuChiCha].push(t);
+    }
+  }
+  Object.values(childrenMap).forEach(arr => arr.sort((a, b) => a.thuTu - b.thuTu));
+  const ordered = [];
+  function visit(node) {
+    ordered.push(node);
+    for (const c of (childrenMap[node.maTieuChi] || [])) visit(c);
+  }
+  const roots = list.filter(t => !t.maTieuChiCha).sort((a, b) => a.thuTu - b.thuTu);
+  roots.forEach(visit);
+  return ordered;
+}
+
 async function renderSvTuDanhGia() {
   const data = await api(`/api/sv/phieu?maSV=${encodeURIComponent(state.user.id)}&maDot=${encodeURIComponent(state.currentDot)}`);
   state.svPhieuData = data;
@@ -329,48 +498,73 @@ async function renderSvTuDanhGia() {
   const ctMap = Object.fromEntries(chiTiets.map(c => [c.maTieuChi, c]));
   const leafIds = new Set(state.overview.leafIds);
   const locked = dot.trangThai !== "DANG_MO" || ["DA_DUYET_LOP", "DA_DUYET_KHOA", "DA_CHOT_CTSV"].includes(phieu.trangThai);
+  const orderedTieuChis = orderTieuChisTree(state.overview.tieuChis);
 
-  const rowsHtml = state.overview.tieuChis.map(tc => {
+  const rowsHtml = orderedTieuChis.map(tc => {
     const isRoot = !tc.maTieuChiCha;
     const isLeaf = leafIds.has(tc.maTieuChi);
     if (isRoot) {
       return `
         <tr class="group-row">
           <td>${tc.maTieuChi}</td>
-          <td colspan="2">${tc.tenTieuChi}</td>
+          <td>${escapeHtml(tc.tenTieuChi)}</td>
           <td class="text-center tabular">${tc.diemToiDa}</td>
           <td class="text-center tabular" id="grp_${tc.maTieuChi}">0</td>
+          <td></td>
           <td></td>
         </tr>`;
     }
     if (!isLeaf) {
       return `
         <tr class="subgroup-row">
-          <td>${tc.maTieuChi}</td>
-          <td colspan="2">${tc.tenTieuChi}</td>
+          <td></td>
+          <td>${escapeHtml(tc.tenTieuChi)}</td>
           <td class="text-center tabular">${tc.diemToiDa}</td>
-          <td class="text-center tabular" id="sub_${tc.maTieuChi}">—</td>
+          <td class="text-center tabular" id="sub_${tc.maTieuChi}">0</td>
+          <td></td>
           <td></td>
         </tr>`;
     }
     const ct = ctMap[tc.maTieuChi];
+    const curVal = ct?.diemSV ?? 0;
     const mcs = minhChungs.filter(m => m.maChiTiet === ct?.maChiTiet);
+    const minVal = Math.min(0, tc.diemToiDa);
+    const maxVal = Math.max(0, tc.diemToiDa);
+
+    let controlHtml = "";
+    if (tc.loaiNhap === "CHECKBOX") {
+      const isChecked = curVal !== 0;
+      controlHtml = `
+        <input type="checkbox" class="sv-check-input sv-score-ctrl"
+          data-tc="${tc.maTieuChi}" data-type="CHECKBOX" data-val="${tc.diemToiDa}"
+          ${isChecked ? "checked" : ""} ${locked ? "disabled" : ""}
+          onchange="recalcSvTotals()" />`;
+    } else if (tc.loaiNhap === "RADIO") {
+      const isSelected = curVal !== 0 && curVal === tc.diemToiDa;
+      controlHtml = `
+        <input type="radio" name="sv_radio_${tc.nhomRadio}" class="sv-radio-input sv-score-ctrl"
+          data-tc="${tc.maTieuChi}" data-type="RADIO" data-val="${tc.diemToiDa}"
+          ${isSelected ? "checked" : ""} ${locked ? "disabled" : ""}
+          onchange="recalcSvTotals()" />`;
+    } else {
+      controlHtml = `
+        <input type="number" min="${minVal}" max="${maxVal}" step="0.5"
+          class="input input-score sv-score-input sv-score-ctrl"
+          data-tc="${tc.maTieuChi}" data-type="NUMBER" data-min="${minVal}" data-max="${maxVal}"
+          value="${curVal}" ${locked ? "disabled" : ""}
+          oninput="recalcSvTotals()" />`;
+    }
+
     return `
       <tr>
-        <td style="color:var(--text-muted);font-size:12.5px;">${tc.maTieuChi}</td>
+        <td style="color:var(--text-muted);font-size:12px;">${tc.maTieuChi}</td>
         <td>
-          ${tc.tenTieuChi}
+          ${escapeHtml(tc.tenTieuChi)}
           ${tc.yeuCauMinhChung ? `<span class="badge badge-warn" style="margin-left:6px;">Bắt buộc MC</span>` : ""}
         </td>
-        <td class="text-center tabular" style="font-size:12.5px;color:var(--text-secondary);">0 – ${tc.diemToiDa}</td>
         <td class="text-center tabular">${tc.diemToiDa}</td>
-        <td class="text-center">
-          <input type="number" min="0" max="${tc.diemToiDa}" step="1"
-            class="input input-score sv-score-input"
-            data-tc="${tc.maTieuChi}" data-max="${tc.diemToiDa}"
-            value="${ct?.diemSV ?? 0}" ${locked ? "disabled" : ""}
-            oninput="recalcSvTotals()" />
-        </td>
+        <td class="text-center">${controlHtml}</td>
+        <td style="font-size:12px;color:var(--text-secondary);">${escapeHtml(tc.ghiChu || "")}</td>
         <td class="text-center">
           <button type="button" class="btn btn-sm" onclick="openMcModal('${ct?.maChiTiet}','${tc.maTieuChi}')">
             ${mcs.length > 0 ? `Xem / Thêm (${mcs.length})` : "Đính kèm"}
@@ -407,12 +601,12 @@ async function renderSvTuDanhGia() {
           <table class="data-table">
             <thead>
               <tr>
-                <th style="width:90px;">Mã</th>
-                <th>Nội dung tiêu chí đánh giá</th>
-                <th class="text-center" style="width:90px;">Khung</th>
-                <th class="text-center" style="width:80px;">Tối đa</th>
-                <th class="text-center" style="width:100px;">SV tự chấm</th>
-                <th class="text-center" style="width:130px;">Minh chứng</th>
+                <th style="width:85px;">Mã</th>
+                <th>Nội dung ý kiến đánh giá</th>
+                <th class="text-center" style="width:80px;">Mức điểm</th>
+                <th class="text-center" style="width:95px;">Điểm</th>
+                <th style="width:135px;">Ghi chú</th>
+                <th class="text-center" style="width:125px;">Minh chứng</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -424,47 +618,57 @@ async function renderSvTuDanhGia() {
   recalcSvTotals();
 }
 
-function recalcSvTotals() {
-  const inputs = [...document.querySelectorAll(".sv-score-input")];
-  let total = 0;
-  const grpTotals = {};
-  inputs.forEach(inp => {
-    const val = parseInt(inp.value, 10);
-    const max = parseInt(inp.dataset.max, 10);
-    const tc = inp.dataset.tc;
-    if (isNaN(val) || val < 0 || val > max) {
-      inp.classList.add("input-error");
+function readSvScoreMap() {
+  const ctrls = [...document.querySelectorAll(".sv-score-ctrl")];
+  const scoreMap = {};
+  let hasError = null;
+  for (const el of ctrls) {
+    const tc = el.dataset.tc;
+    const type = el.dataset.type;
+    if (type === "CHECKBOX" || type === "RADIO") {
+      scoreMap[tc] = el.checked ? parseFloat(el.dataset.val) : 0;
     } else {
-      inp.classList.remove("input-error");
-      total += val;
-      const root = tc.split(".")[0];
-      grpTotals[root] = (grpTotals[root] || 0) + val;
+      const val = parseFloat(el.value);
+      const min = parseFloat(el.dataset.min);
+      const max = parseFloat(el.dataset.max);
+      if (isNaN(val) || val < min || val > max) {
+        el.classList.add("input-error");
+        if (!hasError) hasError = { el, tc, min, max };
+        scoreMap[tc] = 0;
+      } else {
+        el.classList.remove("input-error");
+        scoreMap[tc] = val;
+      }
     }
+  }
+  return { scoreMap, hasError };
+}
+
+function recalcSvTotals() {
+  const { scoreMap } = readSvScoreMap();
+  const { nodeTotals, grandTotal } = computeTreeScoresClient(state.overview.tieuChis, scoreMap);
+
+  Object.entries(nodeTotals).forEach(([k, v]) => {
+    const gEl = document.getElementById(`grp_${k}`);
+    if (gEl) gEl.textContent = v.toFixed(2);
+    const sEl = document.getElementById(`sub_${k}`);
+    if (sEl) sEl.textContent = v.toFixed(2);
   });
-  Object.entries(grpTotals).forEach(([k, v]) => {
-    const el = document.getElementById(`grp_${k}`);
-    if (el) el.textContent = v;
-  });
+
   const totEl = document.getElementById("svTotalScore");
   const rankEl = document.getElementById("svTotalRank");
-  if (totEl) totEl.textContent = total;
-  if (rankEl) rankEl.textContent = tinhXepLoaiClient(total);
+  if (totEl) totEl.textContent = grandTotal;
+  if (rankEl) rankEl.textContent = tinhXepLoaiClient(grandTotal);
 }
 
 async function saveSvPhieu(submit) {
-  const inputs = [...document.querySelectorAll(".sv-score-input")];
-  const scores = [];
-  for (const inp of inputs) {
-    const val = parseInt(inp.value, 10);
-    const max = parseInt(inp.dataset.max, 10);
-    if (isNaN(val) || val < 0 || val > max) {
-      inp.classList.add("input-error");
-      inp.focus();
-      showAlert("svPhieuAlert", "danger", `Lỗi nhập liệu tại tiêu chí <b>${inp.dataset.tc}</b>: Điểm phải là số nguyên từ 0 đến ${max} (RB4).`);
-      return;
-    }
-    scores.push({ maTieuChi: inp.dataset.tc, diemSV: val });
+  const { scoreMap, hasError } = readSvScoreMap();
+  if (hasError) {
+    hasError.el.focus();
+    showAlert("svPhieuAlert", "danger", `Lỗi nhập liệu tại tiêu chí <b>${hasError.tc}</b>: Điểm phải nằm trong khoảng [${hasError.min}, ${hasError.max}] (RB4).`);
+    return;
   }
+  const scores = Object.entries(scoreMap).map(([maTieuChi, diemSV]) => ({ maTieuChi, diemSV }));
 
   try {
     const res = await api("/api/sv/phieu/save", {
@@ -658,8 +862,10 @@ async function renderSvKhieuNai() {
             </select>
           </div>
           <div class="field">
-            <label>Tên tệp minh chứng bổ sung (nếu có)</label>
-            <input id="knFile" class="input" placeholder="VD: giay_xac_nhan_bo_sung.pdf" />
+            <label for="knFilePicker">Tệp minh chứng bổ sung (PDF, JPG, JPEG, PNG ≤ 5 MB)</label>
+            <input id="knFilePicker" type="file" class="input" accept=".pdf,.jpg,.jpeg,.png" onchange="onSelectKnFile(this)" />
+            <input id="knFile" type="hidden" value="" />
+            <div id="knFilePreview" style="font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
           </div>
         </div>
         <div class="field">
@@ -684,7 +890,7 @@ async function renderSvKhieuNai() {
                   <td class="tabular">${k.ngayGui}</td>
                   <td>${k.maTieuChi}</td>
                   <td>${k.noiDung}${k.fileDinhKem ? `<div style="font-size:12px;color:var(--navy-700);">Đính kèm: ${k.fileDinhKem}</div>` : ""}</td>
-                  <td><span class="badge ${k.trangThai === 'CHAP_NHAN' ? 'badge-success' : k.trangThai === 'TU_CHOI' ? 'badge-danger' : 'badge-warn'}">${k.trangThai}</span></td>
+                  <td>${knStatusBadge(k.trangThai)}</td>
                   <td>${k.ketQuaPhanHoi || "<span style='color:var(--text-muted);'>Đang chờ xử lý</span>"}</td>
                 </tr>
               `).join("")}
@@ -694,6 +900,48 @@ async function renderSvKhieuNai() {
       </div>
     </div>
   `;
+}
+
+function onSelectKnFile(input) {
+  const file = input.files && input.files[0];
+  const hidden = document.getElementById("knFile");
+  const preview = document.getElementById("knFilePreview");
+  if (!file) {
+    if (hidden) hidden.value = "";
+    if (preview) preview.innerHTML = "";
+    return;
+  }
+
+  const ext = file.name.split(".").pop().toLowerCase();
+  if (!["pdf", "jpg", "jpeg", "png"].includes(ext)) {
+    input.value = "";
+    if (hidden) hidden.value = "";
+    if (preview) preview.innerHTML = `<span style="color:var(--red-700);">Định dạng không hợp lệ. Chỉ chấp nhận PDF, JPG, JPEG, PNG.</span>`;
+    return;
+  }
+
+  const sizeMb = file.size / (1024 * 1024);
+  if (sizeMb > 5) {
+    input.value = "";
+    if (hidden) hidden.value = "";
+    if (preview) preview.innerHTML = `<span style="color:var(--red-700);">Dung lượng vượt quá 5 MB (${sizeMb.toFixed(2)} MB).</span>`;
+    return;
+  }
+
+  if (hidden) hidden.value = file.name;
+  if (preview) {
+    preview.innerHTML = `Đã chọn: <b>${escapeHtml(file.name)}</b> (${sizeMb.toFixed(2)} MB) <a href="#" onclick="clearKnFile(event)" style="margin-left:8px;color:var(--red-700);">Bỏ chọn</a>`;
+  }
+}
+
+function clearKnFile(e) {
+  e.preventDefault();
+  const picker = document.getElementById("knFilePicker");
+  const hidden = document.getElementById("knFile");
+  const preview = document.getElementById("knFilePreview");
+  if (picker) picker.value = "";
+  if (hidden) hidden.value = "";
+  if (preview) preview.innerHTML = "";
 }
 
 async function submitSvKhieuNai(maPhieu) {
@@ -859,7 +1107,7 @@ async function renderLopCham() {
                         <td class="text-center">${mcs.length > 0 ? mcs.map(m => `<span class="badge badge-info" title="${m.tenTapTin}">${m.dinhDang.toUpperCase()}</span>`).join(" ") : (tc?.yeuCauMinhChung ? `<span class="badge badge-danger">Thiếu</span>` : "—")}</td>
                         <td class="text-center tabular">${ct.diemSV}</td>
                         <td class="text-center">
-                          <input type="number" min="0" max="${tc?.diemToiDa}" class="input input-score lop-score-input" data-tc="${ct.maTieuChi}" value="${valLop}" />
+                          <input type="number" min="${Math.min(0, tc?.diemToiDa ?? 0)}" max="${Math.max(0, tc?.diemToiDa ?? 0)}" step="0.5" class="input input-score lop-score-input" data-tc="${ct.maTieuChi}" value="${valLop}" />
                         </td>
                         <td>
                           <input type="text" class="input lop-note-input" data-tc="${ct.maTieuChi}" value="${ct.ghiChuDieuChinh || ""}" placeholder="Nhập lý do nếu lệch điểm..." />
@@ -886,7 +1134,7 @@ async function submitLopCham(maPhieu, approve, requestSupplement) {
   const noteInputs = Object.fromEntries([...document.querySelectorAll(".lop-note-input")].map(i => [i.dataset.tc, i.value]));
   const scores = scoreInputs.map(i => ({
     maTieuChi: i.dataset.tc,
-    diemLop: parseInt(i.value, 10) || 0,
+    diemLop: parseFloat(i.value) || 0,
     ghiChu: noteInputs[i.dataset.tc] || ""
   }));
 
@@ -964,77 +1212,210 @@ async function renderLopKhieuNai() {
   renderKhieuNaiProcessor(`Xử lý phản hồi & kiến nghị — Lớp ${maLop}`, list);
 }
 
+// Lưu tạm danh sách và bộ lọc trang xử lý phản hồi
+let knState = {
+  title: "",
+  list: [],
+  selectedMaDon: null,
+  filterStatus: "ALL",
+  searchText: ""
+};
+
 function renderKhieuNaiProcessor(title, list) {
+  knState.title = title;
+  knState.list = list;
+
+  const isKhoaView = state.user?.userType === "KHOA";
+  const pendingStatus = isKhoaView ? "CHUYEN_KHOA" : "CHO_XU_LY";
+
+  // Nếu chưa chọn đơn nào (hoặc đơn đang chọn không còn trong danh sách), chọn đơn đầu tiên
+  const stillExists = list.some(x => x.don.maDon === knState.selectedMaDon);
+  if (!stillExists) {
+    const firstPending = list.find(x => x.don.trangThai === pendingStatus);
+    knState.selectedMaDon = (firstPending || list[0])?.don.maDon || null;
+  }
+
+  drawKhieuNaiProcessor();
+}
+
+function drawKhieuNaiProcessor() {
+  const { title, list, filterStatus, searchText } = knState;
+  const keyword = searchText.trim().toLowerCase();
+  const isKhoaView = state.user?.userType === "KHOA";
+  const pendingStatus = isKhoaView ? "CHUYEN_KHOA" : "CHO_XU_LY";
+
+  // Lọc theo trạng thái và từ khóa tìm kiếm (mã đơn, tên SV, MSSV)
+  const filtered = list.filter(x => {
+    const matchStatus = filterStatus === "ALL" || x.don.trangThai === filterStatus;
+    const matchText = !keyword ||
+      x.don.maDon.toLowerCase().includes(keyword) ||
+      x.sinhVien.hoTen.toLowerCase().includes(keyword) ||
+      x.sinhVien.maSV.toLowerCase().includes(keyword);
+    return matchStatus && matchText;
+  });
+
+  const pendingCount = list.filter(x => x.don.trangThai === pendingStatus).length;
+  const selected = filtered.find(x => x.don.maDon === knState.selectedMaDon) || filtered[0] || null;
+  if (selected) knState.selectedMaDon = selected.don.maDon;
+  const canResolve = selected && selected.don.trangThai === pendingStatus;
+
   document.getElementById("appRoot").innerHTML = `
-    <div class="panel">
-      <div class="panel-header"><h2 class="panel-title">${title} (${list.length})</h2></div>
-      <div class="panel-body" style="padding:0;">
-        <div id="knProcAlert" style="padding:12px 16px 0;"></div>
-        <table class="data-table">
-          <thead><tr><th>Mã đơn</th><th>Sinh viên</th><th>Tiêu chí</th><th>Nội dung kiến nghị</th><th>Trạng thái</th><th>Xử lý</th></tr></thead>
-          <tbody>
-            ${list.length === 0 ? `<tr><td colspan="6" class="text-center" style="color:var(--text-muted);">Không có đơn kiến nghị nào.</td></tr>` :
-            list.map(x => `
-              <tr>
-                <td><b>${x.don.maDon}</b><div style="font-size:12px;color:var(--text-muted);">${x.don.ngayGui}</div></td>
-                <td><b>${x.sinhVien.hoTen}</b><div style="font-size:12px;color:var(--text-muted);">${x.sinhVien.maSV}</div></td>
-                <td>${x.don.maTieuChi}</td>
-                <td>${x.don.noiDung}${x.don.fileDinhKem ? `<div style="font-size:12px;color:var(--navy-700);">Tệp: ${x.don.fileDinhKem}</div>` : ""}</td>
-                <td><span class="badge ${x.don.trangThai === 'CHAP_NHAN' ? 'badge-success' : x.don.trangThai === 'TU_CHOI' ? 'badge-danger' : 'badge-warn'}">${x.don.trangThai}</span></td>
-                <td>
-                  ${x.don.trangThai === "CHO_XU_LY" ? `
-                    <button class="btn btn-sm btn-primary" onclick="openXuLyKnModal('${x.don.maDon}','${x.don.maTieuChi}')">Giải quyết</button>
-                  ` : `<span style="font-size:12.5px;">${x.don.ketQuaPhanHoi || ""}</span>`}
-                </td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
+    <div class="panel" style="margin-bottom:14px;">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title" style="margin:0;">${escapeHtml(title)}</h2>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">
+            Tổng cộng ${list.length} đơn — <b style="color:var(--amber-700);">${pendingCount} đơn ${isKhoaView ? "chờ Khoa xử lý" : "chờ xử lý"}</b>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select class="select" style="width:auto;" onchange="knState.filterStatus=this.value; drawKhieuNaiProcessor();">
+            <option value="ALL" ${filterStatus === "ALL" ? "selected" : ""}>Tất cả trạng thái</option>
+            <option value="CHO_XU_LY" ${filterStatus === "CHO_XU_LY" ? "selected" : ""}>Chờ xử lý</option>
+            <option value="CHUYEN_KHOA" ${filterStatus === "CHUYEN_KHOA" ? "selected" : ""}>Đã chuyển lên Khoa</option>
+            <option value="CHAP_NHAN" ${filterStatus === "CHAP_NHAN" ? "selected" : ""}>Đã chấp nhận</option>
+            <option value="TU_CHOI" ${filterStatus === "TU_CHOI" ? "selected" : ""}>Từ chối</option>
+          </select>
+          <input class="input" style="width:220px;" placeholder="Tìm MSSV, họ tên, mã đơn..." value="${escapeHtml(searchText)}"
+            oninput="knState.searchText=this.value; drawKhieuNaiProcessor();" />
+        </div>
       </div>
     </div>
+
+    ${filtered.length === 0 ? `
+      <div class="panel">
+        <div class="panel-body" style="text-align:center;color:var(--text-muted);padding:32px;">
+          ${isKhoaView ? "Hiện chưa có đơn nào được Cố vấn học tập chuyển lên cấp Khoa." : "Không có đơn phản hồi hoặc kiến nghị nào phù hợp."}
+        </div>
+      </div>
+    ` : `
+      <div class="kn-layout">
+        <!-- Cột trái: Danh sách đơn -->
+        <div class="panel" style="margin-bottom:0;overflow:hidden;">
+          <div class="panel-header">
+            <span class="panel-title" style="font-size:13.5px;">Danh sách đơn (${filtered.length})</span>
+          </div>
+          <div>
+            ${filtered.map(x => `
+              <div class="kn-list-item ${selected && selected.don.maDon === x.don.maDon ? "active" : ""}"
+                   onclick="knState.selectedMaDon='${x.don.maDon}'; drawKhieuNaiProcessor();">
+                <div class="kn-item-top">
+                  <div>
+                    <b>${escapeHtml(x.sinhVien.hoTen)}</b>
+                    <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(x.sinhVien.maSV)} • ${escapeHtml(x.don.maDon)}</div>
+                  </div>
+                  ${knStatusBadge(x.don.trangThai)}
+                </div>
+                <div style="font-size:12px;color:var(--navy-700);font-weight:600;">
+                  Tiêu chí ${escapeHtml(x.don.maTieuChi)} • Ngày gửi: ${escapeHtml(x.don.ngayGui)}
+                </div>
+                <div class="kn-item-preview">${escapeHtml(x.don.noiDung)}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <!-- Cột phải: Chi tiết & xử lý đơn đang chọn -->
+        <div class="panel" style="margin-bottom:0;">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title" style="margin:0;">Chi tiết đơn ${escapeHtml(selected.don.maDon)}</h3>
+              <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">
+                Sinh viên: <b>${escapeHtml(selected.sinhVien.hoTen)}</b> (${escapeHtml(selected.sinhVien.maSV)}) • Tiêu chí: <b>${escapeHtml(selected.don.maTieuChi)}</b>
+              </div>
+            </div>
+            ${knStatusBadge(selected.don.trangThai)}
+          </div>
+          <div class="panel-body">
+            <div id="knProcAlert"></div>
+
+            <div class="kn-section-box">
+              <div class="kn-section-label">Nội dung kiến nghị của sinh viên</div>
+              <div style="font-size:13.5px;line-height:1.55;">${escapeHtml(selected.don.noiDung)}</div>
+            </div>
+
+            ${selected.don.fileDinhKem ? `
+              <div class="kn-section-box">
+                <div class="kn-section-label">Minh chứng đính kèm</div>
+                <div style="font-size:13px;color:var(--navy-800);font-weight:600;">
+                  📎 ${escapeHtml(selected.don.fileDinhKem)}
+                </div>
+              </div>
+            ` : ""}
+
+            ${canResolve ? `
+              <div style="border-top:1px solid var(--border-color);padding-top:14px;margin-top:6px;">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="knDecision">Quyết định xử lý</label>
+                    <select id="knDecision" class="select" onchange="toggleKnScoreInput()">
+                      <option value="accept">Chấp nhận &amp; Điều chỉnh điểm</option>
+                      <option value="reject">Từ chối (giữ nguyên điểm)</option>
+                      ${!isKhoaView ? `<option value="escalate">Chuyển lên Hội đồng Khoa (vượt thẩm quyền lớp)</option>` : ""}
+                    </select>
+                  </div>
+                  <div class="field" id="knNewScoreWrap">
+                    <label for="knNewScore">Điểm điều chỉnh mới (${escapeHtml(selected.don.maTieuChi)})</label>
+                    <input id="knNewScore" type="number" class="input" placeholder="VD: 8" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="knReply">Nội dung phản hồi / Ghi chú chuyển cấp</label>
+                  <textarea id="knReply" class="textarea" rows="3" placeholder="Nhập lý do giải quyết hoặc lý do chuyển lên Khoa..."></textarea>
+                </div>
+                <button class="btn btn-primary" onclick="submitXuLyKn('${selected.don.maDon}')">Xác nhận</button>
+              </div>
+            ` : selected.don.trangThai === "CHO_XU_LY" ? `
+              <div class="kn-section-box" style="background:var(--amber-50);border-color:var(--amber-border);margin-bottom:0;">
+                <div class="kn-section-label" style="color:var(--amber-700);">Đang chờ cấp Lớp xử lý</div>
+                <div style="font-size:13.5px;">Đơn này đang ở bước Cố vấn học tập / BCS Lớp xem xét.</div>
+              </div>
+            ` : `
+              <div class="kn-section-box" style="background:${selected.don.trangThai === "CHUYEN_KHOA" ? "var(--navy-50)" : "var(--green-50)"};border-color:${selected.don.trangThai === "CHUYEN_KHOA" ? "var(--navy-100)" : "var(--green-border)"};margin-bottom:0;">
+                <div class="kn-section-label" style="color:${selected.don.trangThai === "CHUYEN_KHOA" ? "var(--navy-800)" : "var(--green-700)"};">
+                  ${selected.don.trangThai === "CHUYEN_KHOA" ? "Đang chờ Hội đồng Khoa xác minh" : "Kết quả giải quyết"}
+                </div>
+                <div style="font-size:13.5px;">${escapeHtml(selected.don.ketQuaPhanHoi || "Đã xử lý.")}</div>
+                ${selected.don.nguoiXuLy ? `
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
+                    Người thực hiện: <b>${escapeHtml(selected.don.nguoiXuLy)}</b>${selected.don.ngayGiaiQuyet ? ` • Ngày: ${escapeHtml(selected.don.ngayGiaiQuyet)}` : ""}
+                  </div>
+                ` : ""}
+              </div>
+            `}
+          </div>
+        </div>
+      </div>
+    `}
   `;
 }
 
-function openXuLyKnModal(maDon, maTieuChi) {
-  openModal(`Giải quyết đơn ${maDon} (${maTieuChi})`, `
-    <div id="knModalAlert"></div>
-    <div class="field">
-      <label>Quyết định xử lý</label>
-      <select id="knDecision" class="select">
-        <option value="true">Chấp nhận khiếu nại &amp; Điều chỉnh điểm</option>
-        <option value="false">Từ chối khiếu nại (giữ nguyên điểm)</option>
-      </select>
-    </div>
-    <div class="field">
-      <label>Điểm điều chỉnh mới cho tiêu chí ${maTieuChi} (nếu chấp nhận)</label>
-      <input id="knNewScore" type="number" class="input" placeholder="VD: 8" />
-    </div>
-    <div class="field">
-      <label>Nội dung phản hồi chính thức cho sinh viên</label>
-      <textarea id="knReply" class="textarea" rows="3" placeholder="Đã kiểm tra minh chứng hợp lệ..."></textarea>
-    </div>
-    <button class="btn btn-primary" onclick="submitXuLyKn('${maDon}')">Xác nhận giải quyết</button>
-  `);
+function toggleKnScoreInput() {
+  const decision = document.getElementById("knDecision")?.value;
+  const wrap = document.getElementById("knNewScoreWrap");
+  if (wrap) wrap.style.display = decision === "accept" ? "block" : "none";
 }
 
 async function submitXuLyKn(maDon) {
-  const chapNhan = document.getElementById("knDecision").value === "true";
-  const rawScore = document.getElementById("knNewScore").value;
-  const diemMoi = rawScore === "" ? null : parseInt(rawScore, 10);
+  const decision = document.getElementById("knDecision").value;
+  const chapNhan = decision === "accept";
+  const chuyenKhoa = decision === "escalate";
+  const rawScore = document.getElementById("knNewScore")?.value ?? "";
+  const diemMoi = !chapNhan || rawScore === "" ? null : parseInt(rawScore, 10);
   try {
     await api(`/api/khieunai/${maDon}/xuly`, {
       method: "POST",
       body: JSON.stringify({
         chapNhan,
+        chuyenKhoa,
         diemMoi,
         ketQuaPhanHoi: document.getElementById("knReply").value,
         nguoiXuLy: state.user.hoTen
       })
     });
-    closeModal();
     renderActiveTab();
   } catch (err) {
-    showAlert("knModalAlert", "danger", err.message || "Lỗi xử lý.");
+    showAlert("knProcAlert", "danger", err.message || "Lỗi xử lý đơn kiến nghị.");
   }
 }
 
@@ -1095,7 +1476,8 @@ async function approveKhoaLop(maLop) {
 
 async function renderKhoaKhieuNai() {
   const list = await api(`/api/khoa/khieunai?maKhoa=${encodeURIComponent(state.user.maKhoa || "")}`);
-  renderKhieuNaiProcessor(`Giải quyết đơn khiếu nại — ${state.user.tenKhoa}`, list);
+  const khoaList = list.filter(x => x.don.capXuLy === "KHOA" || x.don.trangThai === "CHUYEN_KHOA");
+  renderKhieuNaiProcessor(`Giải quyết đơn khiếu nại — ${state.user.tenKhoa}`, khoaList);
 }
 
 // ============================================================================

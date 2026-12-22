@@ -57,10 +57,13 @@ public class TieuChi
     public string MaTieuChi { get; set; } = "";
     public string TenTieuChi { get; set; } = "";
     public string? MaTieuChiCha { get; set; }
-    public int DiemToiDa { get; set; }
-    public int DiemMacDinh { get; set; }
+    public double DiemToiDa { get; set; }
+    public double DiemMacDinh { get; set; }
     public bool YeuCauMinhChung { get; set; }
     public int ThuTu { get; set; }
+    public string LoaiNhap { get; set; } = "NUMBER"; // GROUP, CHECKBOX, RADIO, NUMBER
+    public string? NhomRadio { get; set; }
+    public string? GhiChu { get; set; }
 }
 
 public class PhieuDanhGiaRenLuyen
@@ -70,10 +73,10 @@ public class PhieuDanhGiaRenLuyen
     public string MaDot { get; set; } = "";
     public string? NgayNop { get; set; }
     public string TrangThai { get; set; } = "DA_TAO"; // DA_TAO, DA_NOP, YEU_CAU_BO_SUNG, DA_DUYET_LOP, DA_DUYET_KHOA, DA_CHOT_CTSV
-    public int TongDiemSV { get; set; }
-    public int? TongDiemLop { get; set; }
-    public int? TongDiemKhoa { get; set; }
-    public int? TongDiemChinhThuc { get; set; }
+    public double TongDiemSV { get; set; }
+    public double? TongDiemLop { get; set; }
+    public double? TongDiemKhoa { get; set; }
+    public double? TongDiemChinhThuc { get; set; }
     public string? XepLoai { get; set; }
     public string? SoQuyetDinh { get; set; }
 }
@@ -83,10 +86,10 @@ public class ChiTietPhieuDanhGia
     public string MaChiTiet { get; set; } = "";
     public string MaPhieu { get; set; } = "";
     public string MaTieuChi { get; set; } = "";
-    public int DiemSV { get; set; }
-    public int? DiemLop { get; set; }
-    public int? DiemKhoa { get; set; }
-    public int? DiemChot { get; set; }
+    public double DiemSV { get; set; }
+    public double? DiemLop { get; set; }
+    public double? DiemKhoa { get; set; }
+    public double? DiemChot { get; set; }
     public string? GhiChuDieuChinh { get; set; }
 }
 
@@ -127,9 +130,10 @@ public class DonKhieuNai
     public string NoiDung { get; set; } = "";
     public string? FileDinhKem { get; set; }
     public string NgayGui { get; set; } = "";
-    public string TrangThai { get; set; } = "CHO_XU_LY"; // CHO_XU_LY, CHAP_NHAN, TU_CHOI
+    public string TrangThai { get; set; } = "CHO_XU_LY"; // CHO_XU_LY, CHUYEN_KHOA, CHAP_NHAN, TU_CHOI
+    public string CapXuLy { get; set; } = "LOP"; // LOP, KHOA
     public string? KetQuaPhanHoi { get; set; }
-    public int? DiemSauXuLy { get; set; }
+    public double? DiemSauXuLy { get; set; }
     public string? NguoiXuLy { get; set; }
     public string? NgayGiaiQuyet { get; set; }
 }

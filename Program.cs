@@ -88,7 +88,7 @@ app.MapGet("/api/overview", (DatabaseService db) =>
         khoas = d.Khoas,
         lops = d.Lops,
         dots = d.DotDanhGias.OrderByDescending(x => x.MaDot).ToList(),
-        tieuChis = d.TieuChis.OrderBy(x => x.ThuTu).ThenBy(x => x.MaTieuChi).ToList(),
+        tieuChis = DatabaseService.GetOrderedTieuChis(d.TieuChis),
         leafIds = DatabaseService.GetLeafTieuChiIds(d.TieuChis)
     });
 });
@@ -98,6 +98,22 @@ app.MapGet("/api/overview", (DatabaseService db) =>
 // ============================================================================
 app.MapGet("/api/sv/phieu", (string maSV, string maDot, DatabaseService db) =>
 {
+    var existing = db.Read<IResult?>(d =>
+    {
+        var sv = d.SinhViens.FirstOrDefault(s => s.MaSV == maSV);
+        var dot = d.DotDanhGias.FirstOrDefault(x => x.MaDot == maDot);
+        if (sv == null || dot == null) return Results.NotFound(new { message = "Không tìm thấy sinh viên hoặc đợt đánh giá." });
+
+        var phieu = d.PhieuDanhGias.FirstOrDefault(p => p.MaSV == maSV && p.MaDot == maDot);
+        if (phieu == null) return null;
+
+        var chiTiets = d.ChiTietPhieus.Where(c => c.MaPhieu == phieu.MaPhieu).ToList();
+        var ctIds = chiTiets.Select(c => c.MaChiTiet).ToHashSet();
+        var minhChungs = d.MinhChungs.Where(m => ctIds.Contains(m.MaChiTiet)).ToList();
+        return Results.Ok(new { phieu, chiTiets, minhChungs, dot });
+    });
+    if (existing != null) return existing;
+
     return db.Write<IResult>(d =>
     {
         var sv = d.SinhViens.FirstOrDefault(s => s.MaSV == maSV);
@@ -129,7 +145,8 @@ app.MapGet("/api/sv/phieu", (string maSV, string maDot, DatabaseService db) =>
                     DiemSV = tc.DiemMacDinh
                 });
             }
-            phieu.TongDiemSV = d.ChiTietPhieus.Where(c => c.MaPhieu == phieu.MaPhieu).Sum(c => c.DiemSV);
+            phieu.TongDiemSV = DatabaseService.ComputeTotalScore(d.TieuChis,
+                d.ChiTietPhieus.Where(c => c.MaPhieu == phieu.MaPhieu).ToDictionary(c => c.MaTieuChi, c => c.DiemSV));
         }
 
         var chiTiets = d.ChiTietPhieus.Where(c => c.MaPhieu == phieu.MaPhieu).ToList();
@@ -165,16 +182,17 @@ app.MapPost("/api/sv/phieu/save", (SavePhieuRequest req, DatabaseService db) =>
             });
         }
 
-        // RB7: Kiểm tra hạn nộp SV
+        // RB7: Kiểm tra thời hạn nộp phiếu SV (ngayBD_SV <= ngayNop <= ngayKT_SV)
         var today = DateTime.Now.ToString("yyyy-MM-dd");
-        if (req.Submit && string.Compare(today, dot.NgayKT_SV, StringComparison.Ordinal) > 0)
-            return Results.BadRequest(new { message = $"Đã quá hạn sinh viên tự đánh giá ({dot.NgayKT_SV}) theo quy định RB7." });
+        if (req.Submit && (string.Compare(today, dot.NgayBD_SV, StringComparison.Ordinal) < 0 ||
+                           string.Compare(today, dot.NgayKT_SV, StringComparison.Ordinal) > 0))
+            return Results.BadRequest(new { message = $"Thời gian tự đánh giá hợp lệ từ {dot.NgayBD_SV} đến {dot.NgayKT_SV} theo quy định RB7." });
 
         var leafIds = DatabaseService.GetLeafTieuChiIds(d.TieuChis);
         var tcMap = d.TieuChis.ToDictionary(t => t.MaTieuChi);
         var chiTiets = d.ChiTietPhieus.Where(c => c.MaPhieu == phieu.MaPhieu).ToList();
 
-        // RB3, RB4: Kiểm tra điểm từng tiêu chí lá là số nguyên trong [0, diemToiDa]
+        // RB3, RB4: Kiểm tra điểm từng tiêu chí lá (cho phép điểm cộng hoặc điểm trừ theo tiêu chí)
         foreach (var item in req.Scores)
         {
             if (!leafIds.Contains(item.MaTieuChi))
@@ -183,8 +201,10 @@ app.MapPost("/api/sv/phieu/save", (SavePhieuRequest req, DatabaseService db) =>
             if (!tcMap.TryGetValue(item.MaTieuChi, out var tc))
                 return Results.BadRequest(new { message = $"Không tìm thấy tiêu chí {item.MaTieuChi}." });
 
-            if (item.DiemSV < 0 || item.DiemSV > tc.DiemToiDa)
-                return Results.BadRequest(new { message = $"Điểm tiêu chí {tc.MaTieuChi} phải nằm trong khoảng [0, {tc.DiemToiDa}] (RB4 / Vấn đề 1).", field = tc.MaTieuChi });
+            var minAllowed = Math.Min(0, tc.DiemToiDa);
+            var maxAllowed = Math.Max(0, tc.DiemToiDa);
+            if (item.DiemSV < minAllowed || item.DiemSV > maxAllowed)
+                return Results.BadRequest(new { message = $"Điểm tiêu chí {tc.MaTieuChi} phải nằm trong khoảng [{minAllowed}, {maxAllowed}] (RB4).", field = tc.MaTieuChi });
         }
 
         // Cập nhật điểm
@@ -194,10 +214,8 @@ app.MapPost("/api/sv/phieu/save", (SavePhieuRequest req, DatabaseService db) =>
             if (ct != null) ct.DiemSV = item.DiemSV;
         }
 
-        // RB5: Tổng điểm trong [0, 100]
-        var tong = chiTiets.Sum(c => c.DiemSV);
-        if (tong < 0 || tong > 100)
-            return Results.BadRequest(new { message = $"Tổng điểm ({tong}) vượt quá giới hạn [0, 100] (RB5)." });
+        // Tính tổng điểm có giới hạn trần từng mục (20/25/20/25/10) và [0, 100]
+        var tong = DatabaseService.ComputeTotalScore(d.TieuChis, chiTiets.ToDictionary(c => c.MaTieuChi, c => c.DiemSV));
 
         // RB9: Nếu gửi phiếu (Submit), mọi tiêu chí yêu cầu minh chứng có diemSV > 0 phải có ít nhất 1 minh chứng hợp lệ
         if (req.Submit)
@@ -307,10 +325,10 @@ app.MapGet("/api/sv/history", (string maSV, DatabaseService db) =>
                         r.MaTieuChi,
                         r.TenTieuChi,
                         r.DiemToiDa,
-                        diemSV = matching.Sum(m => m.DiemSV),
-                        diemLop = matching.Any(m => m.DiemLop.HasValue) ? matching.Sum(m => m.DiemLop ?? 0) : (int?)null,
-                        diemKhoa = matching.Any(m => m.DiemKhoa.HasValue) ? matching.Sum(m => m.DiemKhoa ?? 0) : (int?)null,
-                        diemChot = matching.Any(m => m.DiemChot.HasValue) ? matching.Sum(m => m.DiemChot ?? 0) : (int?)null
+                        diemSV = Math.Clamp(matching.Sum(m => m.DiemSV), 0, r.DiemToiDa),
+                        diemLop = matching.Any(m => m.DiemLop.HasValue) ? Math.Clamp(matching.Sum(m => m.DiemLop ?? 0), 0, r.DiemToiDa) : (double?)null,
+                        diemKhoa = matching.Any(m => m.DiemKhoa.HasValue) ? Math.Clamp(matching.Sum(m => m.DiemKhoa ?? 0), 0, r.DiemToiDa) : (double?)null,
+                        diemChot = matching.Any(m => m.DiemChot.HasValue) ? Math.Clamp(matching.Sum(m => m.DiemChot ?? 0), 0, r.DiemToiDa) : (double?)null
                     };
                 }).ToList();
 
@@ -398,9 +416,14 @@ app.MapPost("/api/lop/cham", (LopChamRequest req, DatabaseService db) =>
             return Results.Ok(new { message = "Đã gửi yêu cầu sinh viên bổ sung minh chứng.", phieu });
         }
 
-        // RB11: Muốn chuyển sang DA_DUYET_LOP phải có biên bản họp lớp với tỷ lệ đồng thuận > 50%
+        // RB7 & RB11: Kiểm tra hạn duyệt cấp lớp và biên bản họp lớp (> 50% đồng thuận)
         if (req.Approve)
         {
+            var dot = d.DotDanhGias.FirstOrDefault(x => x.MaDot == phieu.MaDot);
+            var today = DateTime.Now.ToString("yyyy-MM-dd");
+            if (dot != null && string.Compare(today, dot.NgayKT_Lop, StringComparison.Ordinal) > 0)
+                return Results.BadRequest(new { message = $"Đã quá hạn xét duyệt cấp Lớp ({dot.NgayKT_Lop}) theo quy định RB7." });
+
             var bb = d.BienBanHopLops.FirstOrDefault(b => b.MaLop == sv.MaLop && b.MaDot == phieu.MaDot);
             if (bb == null || bb.TyLeDongThuan <= 50)
             {
@@ -420,8 +443,10 @@ app.MapPost("/api/lop/cham", (LopChamRequest req, DatabaseService db) =>
             if (ct == null) continue;
             var tc = tcMap[ct.MaTieuChi];
 
-            if (item.DiemLop < 0 || item.DiemLop > tc.DiemToiDa)
-                return Results.BadRequest(new { message = $"Điểm lớp ở mục {tc.MaTieuChi} phải trong [0, {tc.DiemToiDa}] (RB4)." });
+            var minAllowed = Math.Min(0, tc.DiemToiDa);
+            var maxAllowed = Math.Max(0, tc.DiemToiDa);
+            if (item.DiemLop < minAllowed || item.DiemLop > maxAllowed)
+                return Results.BadRequest(new { message = $"Điểm lớp ở mục {tc.MaTieuChi} phải trong [{minAllowed}, {maxAllowed}] (RB4)." });
 
             // RB10: Khi điểm lớp khác điểm SV thì bắt buộc phải có ghi chú điều chỉnh
             if (item.DiemLop != ct.DiemSV && string.IsNullOrWhiteSpace(item.GhiChu))
@@ -431,7 +456,7 @@ app.MapPost("/api/lop/cham", (LopChamRequest req, DatabaseService db) =>
             if (!string.IsNullOrWhiteSpace(item.GhiChu)) ct.GhiChuDieuChinh = item.GhiChu.Trim();
         }
 
-        phieu.TongDiemLop = chiTiets.Sum(c => c.DiemLop ?? c.DiemSV);
+        phieu.TongDiemLop = DatabaseService.ComputeTotalScore(d.TieuChis, chiTiets.ToDictionary(c => c.MaTieuChi, c => c.DiemLop ?? c.DiemSV));
         if (req.Approve) phieu.TrangThai = "DA_DUYET_LOP";
 
         d.NhatKys.Insert(0, new NhatKyThaoTac
@@ -495,7 +520,8 @@ app.MapGet("/api/lop/khieunai", (string maLop, DatabaseService db) =>
     return db.Read(d =>
     {
         var svMap = d.SinhViens.Where(s => s.MaLop == maLop).ToDictionary(s => s.MaSV);
-        return d.DonKhieuNais.Where(k => svMap.ContainsKey(k.MaSV))
+        // Khoa chỉ xem các đơn vượt thẩm quyền được CVHT chuyển lên (CapXuLy == KHOA hoặc CHUYEN_KHOA)
+        return d.DonKhieuNais.Where(k => svMap.ContainsKey(k.MaSV) && (k.CapXuLy == "KHOA" || k.TrangThai == "CHUYEN_KHOA"))
             .OrderByDescending(k => k.NgayGui)
             .Select(k => new { don = k, sinhVien = svMap[k.MaSV] })
             .ToList();
@@ -530,6 +556,11 @@ app.MapPost("/api/khoa/duyet-lop", (KhoaDuyetRequest req, DatabaseService db) =>
 {
     return db.Write<IResult>(d =>
     {
+        var dot = d.DotDanhGias.FirstOrDefault(x => x.MaDot == req.MaDot);
+        var today = DateTime.Now.ToString("yyyy-MM-dd");
+        if (dot != null && string.Compare(today, dot.NgayKT_Khoa, StringComparison.Ordinal) > 0)
+            return Results.BadRequest(new { message = $"Đã quá hạn xét duyệt cấp Khoa ({dot.NgayKT_Khoa}) theo quy định RB7." });
+
         var svIds = d.SinhViens.Where(s => s.MaLop == req.MaLop).Select(s => s.MaSV).ToHashSet();
         var phieus = d.PhieuDanhGias.Where(p => svIds.Contains(p.MaSV) && p.MaDot == req.MaDot).ToList();
         var approvedCount = 0;
@@ -543,7 +574,7 @@ app.MapPost("/api/khoa/duyet-lop", (KhoaDuyetRequest req, DatabaseService db) =>
                 {
                     if (!c.DiemKhoa.HasValue) c.DiemKhoa = c.DiemLop ?? c.DiemSV;
                 }
-                p.TongDiemKhoa = cts.Sum(c => c.DiemKhoa ?? 0);
+                p.TongDiemKhoa = DatabaseService.ComputeTotalScore(d.TieuChis, cts.ToDictionary(c => c.MaTieuChi, c => c.DiemKhoa ?? 0));
                 p.XepLoai = DatabaseService.TinhXepLoai(p.TongDiemKhoa.Value);
                 p.TrangThai = "DA_DUYET_KHOA";
                 approvedCount++;
@@ -570,7 +601,8 @@ app.MapGet("/api/khoa/khieunai", (string maKhoa, DatabaseService db) =>
     {
         var lopIds = d.Lops.Where(l => string.IsNullOrEmpty(maKhoa) || l.MaKhoa == maKhoa).Select(l => l.MaLop).ToHashSet();
         var svMap = d.SinhViens.Where(s => lopIds.Contains(s.MaLop)).ToDictionary(s => s.MaSV);
-        return d.DonKhieuNais.Where(k => svMap.ContainsKey(k.MaSV))
+        // Khoa chỉ xem các đơn vượt thẩm quyền được CVHT chuyển lên (CapXuLy == KHOA hoặc CHUYEN_KHOA)
+        return d.DonKhieuNais.Where(k => svMap.ContainsKey(k.MaSV) && (k.CapXuLy == "KHOA" || k.TrangThai == "CHUYEN_KHOA"))
             .OrderByDescending(k => k.NgayGui)
             .Select(k => new { don = k, sinhVien = svMap[k.MaSV] })
             .ToList();
@@ -586,6 +618,16 @@ app.MapPost("/api/khieunai/{id}/xuly", (string id, XuLyKhieuNaiRequest req, Data
         if (string.IsNullOrWhiteSpace(req.KetQuaPhanHoi))
             return Results.BadRequest(new { message = "Vui lòng nhập nội dung phản hồi cho sinh viên." });
 
+        if (req.ChuyenKhoa)
+        {
+            don.TrangThai = "CHUYEN_KHOA";
+            don.CapXuLy = "KHOA";
+            don.KetQuaPhanHoi = $"Chuyển Hội đồng Khoa: {req.KetQuaPhanHoi.Trim()}";
+            don.NguoiXuLy = req.NguoiXuLy;
+            don.NgayGiaiQuyet = DateTime.Now.ToString("yyyy-MM-dd");
+            return Results.Ok(don);
+        }
+
         don.TrangThai = req.ChapNhan ? "CHAP_NHAN" : "TU_CHOI";
         don.KetQuaPhanHoi = req.KetQuaPhanHoi.Trim();
         don.NguoiXuLy = req.NguoiXuLy;
@@ -594,8 +636,10 @@ app.MapPost("/api/khieunai/{id}/xuly", (string id, XuLyKhieuNaiRequest req, Data
         if (req.ChapNhan && req.DiemMoi.HasValue)
         {
             var tc = d.TieuChis.FirstOrDefault(t => t.MaTieuChi == don.MaTieuChi);
-            if (tc != null && (req.DiemMoi.Value < 0 || req.DiemMoi.Value > tc.DiemToiDa))
-                return Results.BadRequest(new { message = $"Điểm mới phải nằm trong [0, {tc.DiemToiDa}] (RB4)." });
+            var minAllowed = tc != null ? Math.Min(0, tc.DiemToiDa) : 0;
+            var maxAllowed = tc != null ? Math.Max(0, tc.DiemToiDa) : 100;
+            if (tc != null && (req.DiemMoi.Value < minAllowed || req.DiemMoi.Value > maxAllowed))
+                return Results.BadRequest(new { message = $"Điểm mới phải nằm trong [{minAllowed}, {maxAllowed}] (RB4)." });
 
             don.DiemSauXuLy = req.DiemMoi.Value;
             var ct = d.ChiTietPhieus.FirstOrDefault(c => c.MaPhieu == don.MaPhieu && c.MaTieuChi == don.MaTieuChi);
@@ -606,8 +650,9 @@ app.MapPost("/api/khieunai/{id}/xuly", (string id, XuLyKhieuNaiRequest req, Data
                 if (phieu.TrangThai is "DA_DUYET_KHOA" or "DA_CHOT_CTSV") ct.DiemKhoa = req.DiemMoi.Value;
                 ct.GhiChuDieuChinh = $"Giải quyết khiếu nại {don.MaDon}: {req.KetQuaPhanHoi}";
                 var allCt = d.ChiTietPhieus.Where(c => c.MaPhieu == phieu.MaPhieu).ToList();
-                phieu.TongDiemLop = allCt.Sum(c => c.DiemLop ?? c.DiemSV);
-                if (phieu.TongDiemKhoa.HasValue) phieu.TongDiemKhoa = allCt.Sum(c => c.DiemKhoa ?? c.DiemLop ?? c.DiemSV);
+                phieu.TongDiemLop = DatabaseService.ComputeTotalScore(d.TieuChis, allCt.ToDictionary(c => c.MaTieuChi, c => c.DiemLop ?? c.DiemSV));
+                if (phieu.TongDiemKhoa.HasValue)
+                    phieu.TongDiemKhoa = DatabaseService.ComputeTotalScore(d.TieuChis, allCt.ToDictionary(c => c.MaTieuChi, c => c.DiemKhoa ?? c.DiemLop ?? c.DiemSV));
             }
         }
 
@@ -682,7 +727,7 @@ app.MapPost("/api/admin/chot-congbo", (ChotCongBoRequest req, DatabaseService db
         {
             var cts = d.ChiTietPhieus.Where(c => c.MaPhieu == p.MaPhieu).ToList();
             foreach (var c in cts) c.DiemChot = c.DiemKhoa ?? c.DiemLop ?? c.DiemSV;
-            p.TongDiemChinhThuc = cts.Sum(c => c.DiemChot ?? 0);
+            p.TongDiemChinhThuc = DatabaseService.ComputeTotalScore(d.TieuChis, cts.ToDictionary(c => c.MaTieuChi, c => c.DiemChot ?? 0));
             p.XepLoai = DatabaseService.TinhXepLoai(p.TongDiemChinhThuc.Value);
             p.SoQuyetDinh = req.SoQuyetDinh;
             p.TrangThai = "DA_CHOT_CTSV";
@@ -712,7 +757,7 @@ app.MapGet("/api/admin/thongke", (string maDot, string? maKhoa, DatabaseService 
         var svIds = svs.Select(s => s.MaSV).ToHashSet();
 
         var phieus = d.PhieuDanhGias.Where(p => p.MaDot == maDot && svIds.Contains(p.MaSV)).ToList();
-        int getScore(PhieuDanhGiaRenLuyen p) => p.TongDiemChinhThuc ?? p.TongDiemKhoa ?? p.TongDiemLop ?? p.TongDiemSV;
+        double getScore(PhieuDanhGiaRenLuyen p) => p.TongDiemChinhThuc ?? p.TongDiemKhoa ?? p.TongDiemLop ?? p.TongDiemSV;
 
         var scores = phieus.Select(p => new { phieu = p, score = getScore(p), xepLoai = DatabaseService.TinhXepLoai(getScore(p)) }).ToList();
         var dist = new
@@ -761,13 +806,13 @@ app.Run();
 
 // Request DTOs
 public record LoginRequest(string RoleType, string Username, string Password);
-public record ScoreItem(string MaTieuChi, int DiemSV);
+public record ScoreItem(string MaTieuChi, double DiemSV);
 public record SavePhieuRequest(string MaPhieu, List<ScoreItem> Scores, bool Submit, bool AllowResubmit = false);
 public record AddMinhChungRequest(string MaChiTiet, string TenMinhChung, string TenTapTin, double DungLuongMB);
 public record CreateKhieuNaiRequest(string MaPhieu, string MaSV, string MaTieuChi, string NoiDung, string? FileDinhKem);
-public record LopScoreItem(string MaTieuChi, int DiemLop, string? GhiChu);
+public record LopScoreItem(string MaTieuChi, double DiemLop, string? GhiChu);
 public record LopChamRequest(string MaPhieu, string NguoiCham, List<LopScoreItem> Scores, bool Approve, bool RequestSupplement = false);
 public record SaveBienBanRequest(string MaLop, string MaDot, string ThoiGianHop, string DiaDiem, int SiSoCoMat, int SiSoVang, double TyLeDongThuan, string YKienNhanXet, string FileBienBanURL);
 public record KhoaDuyetRequest(string MaLop, string MaDot, string NguoiDuyet);
-public record XuLyKhieuNaiRequest(bool ChapNhan, int? DiemMoi, string KetQuaPhanHoi, string NguoiXuLy);
+public record XuLyKhieuNaiRequest(bool ChapNhan, double? DiemMoi, string KetQuaPhanHoi, string NguoiXuLy, bool ChuyenKhoa = false);
 public record ChotCongBoRequest(string MaDot, string SoQuyetDinh, string NguoiChot);
