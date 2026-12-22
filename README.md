@@ -1,4 +1,5 @@
 HỆ THỐNG QUẢN LÝ & ĐÁNH GIÁ KẾT QUẢ RÈN LUYỆN SINH VIÊN - HCMUE
+Link GitHub dự án: https://github.com/nmylaso1/PTTTKHDT
 
 1. HƯỚNG DẪN TẢI VỀ VÀ CHẠY (CHO BẠN NÀO CHƯA CÀI GÌ)
 
@@ -9,18 +10,12 @@ Bạn chọn 1 trong 2 cách sau:
   git clone https://github.com/nmylaso1/PTTTKHDT.git
   cd PTTTKHDT
 
-Bước 2: Mở thư mục dự án
-Bạn có thể mở thư mục PTTKHDT vừa giải nén bằng:
-- Visual Studio Code (dễ dùng nhất): Mở VS Code -> File -> Open Folder -> chọn thư mục PTTKHDT -> bấm Ctrl + ~ để mở Terminal.
-- Visual Studio: Mở file HcmueDrl.csproj.
-- Hoặc không cần mở phần mềm gì hết: vào thẳng thư mục PTTKHDT ngoài File Explorer, lát nhấp đúp file run.bat là chạy.
-
-Bước 3: Cài .NET 11 SDK trước khi chạy
+Bước 2: Cài .NET 11 SDK trước khi chạy
 Project này chỉ cần cài duy nhất .NET 11 SDK (chi tiết xem thêm trong file REQUIREMENTS.md).
 
 1) Mở Terminal hoặc PowerShell lên gõ thử xem máy có sẵn chưa:
    dotnet --version
-   Nếu thấy hiện 11.x.x là máy có sẵn rồi, qua thẳng Bước 4 luôn.
+   Nếu thấy hiện 11.x.x là máy có sẵn rồi, qua thẳng Bước 3 luôn.
 
 2) Nếu máy báo chưa có lệnh dotnet (hoặc bản cũ hơn 11), cài .NET 11 SDK theo 1 trong 2 cách:
    - Cài nhanh bằng lệnh (dán vào PowerShell):
@@ -31,6 +26,12 @@ Project này chỉ cần cài duy nhất .NET 11 SDK (chi tiết xem thêm trong
 3) Lưu ý: Cài xong nhớ tắt hẳn PowerShell / VS Code rồi mở lại thì máy mới nhận lệnh dotnet.
 
 (Không cần cài thêm Node.js, không cần cài NuGet package, cũng không cần cài SQL Server để chạy bản web demo này vì dữ liệu đã lưu sẵn trong data/hcmue_drl_db.json.)
+
+Bước 3: Mở thư mục dự án
+Bạn có thể mở thư mục PTTTKHDT vừa giải nén bằng:
+- Visual Studio Code (dễ dùng nhất): Mở VS Code -> File -> Open Folder -> chọn thư mục PTTTKHDT -> bấm Ctrl + ~ để mở Terminal.
+- Visual Studio: Mở file HcmueDrl.csproj.
+- Hoặc không cần mở phần mềm gì hết: vào thẳng thư mục PTTTKHDT ngoài File Explorer, lát nhấp đúp file run.bat là chạy.
 
 Bước 4: Chạy web lên xem
 - Cách 1 (Nhanh nhất): Nhấp đúp vào file run.bat trong thư mục dự án. Nó sẽ tự chạy server và mở trình duyệt lên ở địa chỉ http://localhost:5099.
@@ -44,7 +45,7 @@ Muốn tắt server thì bấm Ctrl + C trong cửa sổ đang chạy hoặc t�
 2. TÀI KHOẢN MẪU ĐỂ ĐĂNG NHẬP TEST
 
 Mật khẩu chung của tất cả tài khoản đều là: 123456
-Ở màn hình đăng nhập có sẵn nút "Đăng nhập qua tài khoản HCMUE" để bấm chọn nhanh, hoặc bạn tự gõ mã bên dưới:
+Bạn chọn đúng vai trò ở màn hình đăng nhập rồi nhập mã đăng nhập (hoặc email) tương ứng bên dưới:
 
 - Sinh viên: 50.01.104.160 (Nguyễn Thanh Thủy) -> Dùng để test SV tự chấm điểm, up minh chứng, gửi khiếu nại, xem điểm.
 - Sinh viên chưa nộp: 50.01.104.045 (Nguyễn Ngọc Minh Hiển) -> Phiếu đang là bản nháp, dùng để test lúc SV tự điền và nộp phiếu.

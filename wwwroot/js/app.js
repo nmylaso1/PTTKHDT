@@ -131,8 +131,6 @@ async function init() {
   }
 }
 
-let cachedDemoAccounts = null;
-
 async function renderLogin() {
   document.body.classList.add("login-mode");
   document.getElementById("userBar").innerHTML = `<span class="role-tag">Chưa đăng nhập</span>`;
@@ -202,7 +200,6 @@ async function renderLogin() {
             <div id="loginAlert" style="margin-bottom:10px;"></div>
 
             <button type="submit" class="btn btn-primary" style="width:100%;padding:9px 14px;">Đăng nhập hệ thống</button>
-            <button type="button" class="btn" style="width:100%;margin-top:8px;padding:8px 14px;" onclick="openSsoDemoModal()">Đăng nhập qua tài khoản HCMUE</button>
           </form>
         </div>
       </div>
@@ -250,50 +247,6 @@ function openForgotPasswordModal(e) {
       <button class="btn btn-primary btn-sm" onclick="closeModal()">Đã hiểu</button>
     </div>
   `);
-}
-
-async function openSsoDemoModal() {
-  try {
-    if (!cachedDemoAccounts) {
-      cachedDemoAccounts = await api("/api/auth/demo-accounts");
-    }
-    const demos = cachedDemoAccounts;
-    openModal("Đăng nhập nhanh — Tài khoản HCMUE (Demo)", `
-      <p style="margin:0 0 10px;font-size:13px;color:var(--text-secondary);">
-        Chọn nhanh một tài khoản mẫu có sẵn trong CSDL (mật khẩu mặc định: <code>123456</code>):
-      </p>
-      <div class="demo-grid">
-        ${demos.sinhViens.slice(0, 3).map(s => `
-          <button type="button" class="demo-btn" onclick="closeModal(); quickLogin('SV','${s.maSV}')">
-            <span><b>${escapeHtml(s.hoTen)}</b> (${escapeHtml(s.maSV)}) — Lớp ${escapeHtml(s.maLop)}</span>
-            <span class="badge ${s.isBCS ? 'badge-warn' : 'badge-info'}">${s.isBCS ? 'BCS Lớp' : 'Sinh viên'}</span>
-          </button>
-        `).join("")}
-        ${demos.canBos.map(c => `
-          <button type="button" class="demo-btn" onclick="closeModal(); quickLogin('CB','${c.maCB}')">
-            <span><b>${escapeHtml(c.hoTen)}</b> (${escapeHtml(c.maCB)})</span>
-            <span class="badge badge-neutral">${escapeHtml(c.vaiTro)}</span>
-          </button>
-        `).join("")}
-      </div>
-    `);
-  } catch (err) {
-    showAlert("loginAlert", "danger", err.message || "Không tải được danh sách tài khoản.");
-  }
-}
-
-async function quickLogin(roleType, username) {
-  try {
-    const user = await api("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ roleType, username, password: "123456" })
-    });
-    state.user = user;
-    sessionStorage.setItem("hcmue_drl_user", JSON.stringify(user));
-    setupAuthenticatedShell();
-  } catch (err) {
-    showAlert("loginAlert", "danger", err.message || "Đăng nhập thất bại.");
-  }
 }
 
 async function handleLogin(e) {

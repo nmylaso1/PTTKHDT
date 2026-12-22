@@ -19,6 +19,6 @@ echo Dang khoi dong may chu tai http://localhost:5099 ...
 echo (Nhan Ctrl+C trong cua so nay de tat server)
 echo.
 
-start "" cmd /c "timeout /t 2 /nobreak >nul & start http://localhost:5099"
+start "" /b powershell -NoProfile -Command "for ($i=0; $i -lt 60; $i++) { try { $c = New-Object System.Net.Sockets.TcpClient('127.0.0.1', 5099); $c.Close(); Start-Process 'http://localhost:5099'; break } catch { Start-Sleep -Milliseconds 500 } }"
 dotnet run --urls http://localhost:5099
 pause
