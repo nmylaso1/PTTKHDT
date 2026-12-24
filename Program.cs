@@ -814,6 +814,138 @@ app.MapGet("/api/admin/thongke", (string maDot, string? maKhoa, DatabaseService 
     });
 });
 
+app.MapGet("/api/admin/accounts", (DatabaseService db) =>
+{
+    return db.Read(d => new
+    {
+        canBos = d.CanBos.Select(c => new { c.MaCB, c.HoTen, c.Email, c.VaiTro, c.MaKhoa, c.ChucDanh }).ToList(),
+        sinhViens = d.SinhViens.Select(s => new { s.MaSV, s.HoTen, s.Email, s.MaLop, s.IsBCS, s.ChucVuLop }).ToList()
+    });
+});
+
+app.MapPost("/api/admin/accounts/canbo", (SaveCanBoRequest req, DatabaseService db) =>
+{
+    return db.Write<IResult>(d =>
+    {
+        if (string.IsNullOrWhiteSpace(req.MaCB) || string.IsNullOrWhiteSpace(req.HoTen) || string.IsNullOrWhiteSpace(req.Email))
+            return Results.BadRequest(new { message = "Vui lòng nhập đầy đủ Mã cán bộ, Họ tên và Email." });
+
+        if (req.VaiTro is not ("CVHT" or "KHOA" or "ADMIN_CTSV"))
+            return Results.BadRequest(new { message = "Vai trò cán bộ không hợp lệ." });
+
+        var existing = d.CanBos.FirstOrDefault(c => c.MaCB.Equals(req.MaCB.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (existing == null)
+        {
+            if (d.CanBos.Any(c => c.Email.Equals(req.Email.Trim(), StringComparison.OrdinalIgnoreCase)))
+                return Results.BadRequest(new { message = "Email cán bộ đã tồn tại." });
+
+            d.CanBos.Add(new CanBo
+            {
+                MaCB = req.MaCB.Trim(),
+                HoTen = req.HoTen.Trim(),
+                Email = req.Email.Trim(),
+                MatKhau = DatabaseService.HashPassword(string.IsNullOrWhiteSpace(req.MatKhau) ? "123456" : req.MatKhau),
+                VaiTro = req.VaiTro,
+                MaKhoa = string.IsNullOrWhiteSpace(req.MaKhoa) ? null : req.MaKhoa,
+                ChucDanh = req.ChucDanh?.Trim() ?? ""
+            });
+        }
+        else
+        {
+            existing.HoTen = req.HoTen.Trim();
+            existing.Email = req.Email.Trim();
+            existing.VaiTro = req.VaiTro;
+            existing.MaKhoa = string.IsNullOrWhiteSpace(req.MaKhoa) ? null : req.MaKhoa;
+            existing.ChucDanh = req.ChucDanh?.Trim() ?? "";
+            if (!string.IsNullOrWhiteSpace(req.MatKhau))
+                existing.MatKhau = DatabaseService.HashPassword(req.MatKhau);
+        }
+
+        d.NhatKys.Insert(0, new NhatKyThaoTac
+        {
+            Id = $"NK{DateTime.Now:yyyyMMddHHmmssfff}",
+            ThoiGian = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+            NguoiThucHien = req.NguoiThucHien ?? "ADMIN_CTSV",
+            VaiTro = "ADMIN_CTSV",
+            HanhDong = existing == null ? "Thêm tài khoản cán bộ" : "Cập nhật phân quyền cán bộ",
+            ChiTiet = $"{req.MaCB.Trim()} ({req.HoTen.Trim()}) -> Vai trò: {req.VaiTro}"
+        });
+
+        return Results.Ok(new { message = existing == null ? "Đã thêm tài khoản cán bộ." : "Đã cập nhật tài khoản & phân quyền cán bộ." });
+    });
+});
+
+app.MapPost("/api/admin/accounts/sinhvien", (SaveSinhVienRequest req, DatabaseService db) =>
+{
+    return db.Write<IResult>(d =>
+    {
+        if (string.IsNullOrWhiteSpace(req.MaSV) || string.IsNullOrWhiteSpace(req.HoTen) || string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrWhiteSpace(req.MaLop))
+            return Results.BadRequest(new { message = "Vui lòng nhập đầy đủ MSSV, Họ tên, Email và Lớp." });
+
+        var existing = d.SinhViens.FirstOrDefault(s => s.MaSV.Equals(req.MaSV.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (existing == null)
+        {
+            if (d.SinhViens.Any(s => s.Email.Equals(req.Email.Trim(), StringComparison.OrdinalIgnoreCase)))
+                return Results.BadRequest(new { message = "Email sinh viên đã tồn tại." });
+
+            d.SinhViens.Add(new SinhVien
+            {
+                MaSV = req.MaSV.Trim(),
+                HoTen = req.HoTen.Trim(),
+                Email = req.Email.Trim(),
+                MatKhau = DatabaseService.HashPassword(string.IsNullOrWhiteSpace(req.MatKhau) ? "123456" : req.MatKhau),
+                MaLop = req.MaLop,
+                IsBCS = req.IsBCS,
+                ChucVuLop = string.IsNullOrWhiteSpace(req.ChucVuLop) ? (req.IsBCS ? "Ban cán sự lớp" : "Sinh viên") : req.ChucVuLop.Trim()
+            });
+        }
+        else
+        {
+            existing.HoTen = req.HoTen.Trim();
+            existing.Email = req.Email.Trim();
+            existing.MaLop = req.MaLop;
+            existing.IsBCS = req.IsBCS;
+            existing.ChucVuLop = string.IsNullOrWhiteSpace(req.ChucVuLop) ? (req.IsBCS ? "Ban cán sự lớp" : "Sinh viên") : req.ChucVuLop.Trim();
+            if (!string.IsNullOrWhiteSpace(req.MatKhau))
+                existing.MatKhau = DatabaseService.HashPassword(req.MatKhau);
+        }
+
+        d.NhatKys.Insert(0, new NhatKyThaoTac
+        {
+            Id = $"NK{DateTime.Now:yyyyMMddHHmmssfff}",
+            ThoiGian = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+            NguoiThucHien = req.NguoiThucHien ?? "ADMIN_CTSV",
+            VaiTro = "ADMIN_CTSV",
+            HanhDong = existing == null ? "Thêm tài khoản sinh viên" : "Cập nhật phân quyền sinh viên",
+            ChiTiet = $"{req.MaSV.Trim()} ({req.HoTen.Trim()}) -> {(req.IsBCS ? "BCS Lớp" : "Sinh viên")}"
+        });
+
+        return Results.Ok(new { message = existing == null ? "Đã thêm tài khoản sinh viên." : "Đã cập nhật tài khoản & quyền sinh viên." });
+    });
+});
+
+app.MapDelete("/api/admin/accounts/{type}/{id}", (string type, string id, DatabaseService db) =>
+{
+    return db.Write<IResult>(d =>
+    {
+        if (type == "canbo")
+        {
+            if (d.Lops.Any(l => l.MaCVHT == id))
+                return Results.BadRequest(new { message = "Không thể xóa cán bộ đang phụ trách lớp (CVHT)." });
+            var removed = d.CanBos.RemoveAll(c => c.MaCB == id);
+            return removed > 0 ? Results.Ok(new { message = "Đã xóa tài khoản cán bộ." }) : Results.NotFound();
+        }
+        if (type == "sinhvien")
+        {
+            if (d.PhieuDanhGias.Any(p => p.MaSV == id) || d.DonKhieuNais.Any(k => k.MaSV == id))
+                return Results.BadRequest(new { message = "Không thể xóa sinh viên đã có phiếu đánh giá hoặc đơn khiếu nại." });
+            var removed = d.SinhViens.RemoveAll(s => s.MaSV == id);
+            return removed > 0 ? Results.Ok(new { message = "Đã xóa tài khoản sinh viên." }) : Results.NotFound();
+        }
+        return Results.BadRequest(new { message = "Loại tài khoản không hợp lệ." });
+    });
+});
+
 app.MapGet("/api/admin/nhatky", (DatabaseService db) => db.Read(d => d.NhatKys));
 app.MapPost("/api/admin/reset-db", (DatabaseService db) => { db.ResetToSeed(); return Results.Ok(new { message = "Đã khôi phục dữ liệu mẫu ban đầu." }); });
 
@@ -831,3 +963,5 @@ public record SaveBienBanRequest(string MaLop, string MaDot, string ThoiGianHop,
 public record KhoaDuyetRequest(string MaLop, string MaDot, string NguoiDuyet);
 public record XuLyKhieuNaiRequest(bool ChapNhan, double? DiemMoi, string KetQuaPhanHoi, string NguoiXuLy, bool ChuyenKhoa = false);
 public record ChotCongBoRequest(string MaDot, string SoQuyetDinh, string NguoiChot);
+public record SaveCanBoRequest(string MaCB, string HoTen, string Email, string? MatKhau, string VaiTro, string? MaKhoa, string? ChucDanh, string? NguoiThucHien);
+public record SaveSinhVienRequest(string MaSV, string HoTen, string Email, string? MatKhau, string MaLop, bool IsBCS, string? ChucVuLop, string? NguoiThucHien);

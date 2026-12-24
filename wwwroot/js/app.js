@@ -324,6 +324,7 @@ function getTabsForUser(u) {
     { id: "admin_dot", label: "Quản lý đợt đánh giá" },
     { id: "admin_tieu_chi", label: "Bộ tiêu chí (100đ)" },
     { id: "admin_truong_duyet", label: "Xét duyệt cấp Trường & Công bố" },
+    { id: "admin_phan_quyen", label: "Tài khoản & Phân quyền" },
     { id: "admin_thong_ke", label: "Thống kê & Nhật ký" }
   ];
 }
@@ -390,6 +391,7 @@ function renderActiveTab() {
     case "admin_dot": return renderAdminDot();
     case "admin_tieu_chi": return renderAdminTieuChi();
     case "admin_truong_duyet": return renderAdminTruongDuyet();
+    case "admin_phan_quyen": return renderAdminPhanQuyen();
     case "admin_thong_ke": return renderAdminThongKe();
   }
 }
@@ -1742,6 +1744,235 @@ function exportThongKeCsv() {
   a.download = `BaoCao_DRL_${state.currentDot}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+async function renderAdminPhanQuyen() {
+  const data = await api("/api/admin/accounts");
+  const khoaMap = Object.fromEntries(state.overview.khoas.map(k => [k.maKhoa, k.tenKhoa]));
+
+  document.getElementById("appRoot").innerHTML = `
+    <div id="pqAlert"></div>
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Quản lý Tài khoản Cán bộ &amp; Phân quyền (${data.canBos.length})</h2>
+        <button class="btn btn-sm btn-primary" onclick="openCanBoModal()">+ Thêm cán bộ</button>
+      </div>
+      <div class="panel-body" style="padding:0;">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Mã CB</th><th>Họ tên &amp; Email</th><th>Đơn vị Khoa</th><th>Vai trò (Phân quyền)</th><th class="text-center">Thao tác</th></tr>
+            </thead>
+            <tbody>
+              ${data.canBos.map(c => `
+                <tr>
+                  <td><b>${escapeHtml(c.maCB)}</b></td>
+                  <td><b>${escapeHtml(c.hoTen)}</b><div style="font-size:12px;color:var(--text-muted);">${escapeHtml(c.email)} · ${escapeHtml(c.chucDanh || "")}</div></td>
+                  <td>${escapeHtml(khoaMap[c.maKhoa] || "Phòng CTCT-HSSV")}</td>
+                  <td>
+                    <select class="select" style="width:auto;" onchange="quickUpdateCanBoRole('${escapeHtml(c.maCB)}', this)"
+                      data-cb='${escapeHtml(JSON.stringify(c))}'>
+                      <option value="CVHT" ${c.vaiTro === "CVHT" ? "selected" : ""}>Cố vấn học tập (CVHT)</option>
+                      <option value="KHOA" ${c.vaiTro === "KHOA" ? "selected" : ""}>Hội đồng Khoa (KHOA)</option>
+                      <option value="ADMIN_CTSV" ${c.vaiTro === "ADMIN_CTSV" ? "selected" : ""}>P.CTCT-HSSV / Admin</option>
+                    </select>
+                  </td>
+                  <td class="text-center">
+                    <button class="btn btn-sm" onclick='openCanBoModal(${JSON.stringify(c)})'>Sửa</button>
+                    <button class="btn btn-sm" onclick="deleteAccount('canbo','${escapeHtml(c.maCB)}')">Xóa</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Quản lý Tài khoản Sinh viên &amp; Ban cán sự lớp (${data.sinhViens.length})</h2>
+        <button class="btn btn-sm btn-primary" onclick="openSinhVienModal()">+ Thêm sinh viên</button>
+      </div>
+      <div class="panel-body" style="padding:0;">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>MSSV</th><th>Họ tên &amp; Email</th><th>Lớp</th><th>Quyền Ban cán sự (BCS)</th><th class="text-center">Thao tác</th></tr>
+            </thead>
+            <tbody>
+              ${data.sinhViens.map(s => `
+                <tr>
+                  <td><b>${escapeHtml(s.maSV)}</b></td>
+                  <td><b>${escapeHtml(s.hoTen)}</b><div style="font-size:12px;color:var(--text-muted);">${escapeHtml(s.email)}</div></td>
+                  <td>${escapeHtml(s.maLop)}</td>
+                  <td>
+                    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                      <input type="checkbox" ${s.isBCS ? "checked" : ""} onchange='toggleSvBcs(${JSON.stringify(s)}, this.checked)' />
+                      <span class="badge ${s.isBCS ? "badge-warn" : "badge-neutral"}">${s.isBCS ? "Ban cán sự lớp" : "Sinh viên"}</span>
+                    </label>
+                  </td>
+                  <td class="text-center">
+                    <button class="btn btn-sm" onclick='openSinhVienModal(${JSON.stringify(s)})'>Sửa</button>
+                    <button class="btn btn-sm" onclick="deleteAccount('sinhvien','${escapeHtml(s.maSV)}')">Xóa</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function quickUpdateCanBoRole(maCB, sel) {
+  const newRole = sel.value;
+  const c = JSON.parse(sel.dataset.cb);
+  try {
+    const res = await api("/api/admin/accounts/canbo", {
+      method: "POST",
+      body: JSON.stringify({
+        maCB: c.maCB, hoTen: c.hoTen, email: c.email, matKhau: "",
+        vaiTro: newRole, maKhoa: c.maKhoa || "", chucDanh: c.chucDanh || "",
+        nguoiThucHien: state.user.hoTen
+      })
+    });
+    await renderAdminPhanQuyen();
+    showAlert("pqAlert", "success", res.message);
+  } catch (err) {
+    showAlert("pqAlert", "danger", err.message || "Lỗi cập nhật vai trò.");
+  }
+}
+
+async function toggleSvBcs(s, isBCS) {
+  try {
+    const res = await api("/api/admin/accounts/sinhvien", {
+      method: "POST",
+      body: JSON.stringify({
+        maSV: s.maSV, hoTen: s.hoTen, email: s.email, matKhau: "",
+        maLop: s.maLop, isBCS, chucVuLop: isBCS ? "Ban cán sự lớp" : "Sinh viên",
+        nguoiThucHien: state.user.hoTen
+      })
+    });
+    await renderAdminPhanQuyen();
+    showAlert("pqAlert", "success", res.message);
+  } catch (err) {
+    showAlert("pqAlert", "danger", err.message || "Lỗi cập nhật quyền BCS.");
+  }
+}
+
+function openCanBoModal(c = null) {
+  openModal(c ? `Cập nhật cán bộ ${c.maCB}` : "Thêm tài khoản cán bộ", `
+    <div id="cbModalAlert"></div>
+    <div class="form-grid">
+      <div class="field"><label>Mã cán bộ</label><input id="cbId" class="input" value="${escapeHtml(c?.maCB || "")}" ${c ? "readonly" : ""} placeholder="VD: CB_CVHT_03" /></div>
+      <div class="field"><label>Họ tên</label><input id="cbTen" class="input" value="${escapeHtml(c?.hoTen || "")}" /></div>
+      <div class="field"><label>Email</label><input id="cbEmail" class="input" value="${escapeHtml(c?.email || "")}" /></div>
+      <div class="field"><label>Mật khẩu ${c ? "(để trống nếu giữ nguyên)" : "(mặc định 123456)"}</label><input id="cbPass" type="password" class="input" placeholder="123456" /></div>
+      <div class="field">
+        <label>Vai trò phân quyền</label>
+        <select id="cbRole" class="select">
+          <option value="CVHT" ${c?.vaiTro === "CVHT" ? "selected" : ""}>Cố vấn học tập (CVHT)</option>
+          <option value="KHOA" ${c?.vaiTro === "KHOA" ? "selected" : ""}>Hội đồng Khoa (KHOA)</option>
+          <option value="ADMIN_CTSV" ${c?.vaiTro === "ADMIN_CTSV" ? "selected" : ""}>P.CTCT-HSSV / Admin</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Đơn vị Khoa</label>
+        <select id="cbKhoa" class="select">
+          <option value="">Phòng CTCT-HSSV (Toàn trường)</option>
+          ${state.overview.khoas.map(k => `<option value="${k.maKhoa}" ${c?.maKhoa === k.maKhoa ? "selected" : ""}>${escapeHtml(k.tenKhoa)}</option>`).join("")}
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Chức danh</label><input id="cbChucDanh" class="input" value="${escapeHtml(c?.chucDanh || "")}" /></div>
+    <button class="btn btn-primary" onclick="saveCanBo()">Lưu tài khoản</button>
+  `);
+}
+
+async function saveCanBo() {
+  try {
+    const res = await api("/api/admin/accounts/canbo", {
+      method: "POST",
+      body: JSON.stringify({
+        maCB: document.getElementById("cbId").value,
+        hoTen: document.getElementById("cbTen").value,
+        email: document.getElementById("cbEmail").value,
+        matKhau: document.getElementById("cbPass").value,
+        vaiTro: document.getElementById("cbRole").value,
+        maKhoa: document.getElementById("cbKhoa").value,
+        chucDanh: document.getElementById("cbChucDanh").value,
+        nguoiThucHien: state.user.hoTen
+      })
+    });
+    closeModal();
+    await renderAdminPhanQuyen();
+    showAlert("pqAlert", "success", res.message);
+  } catch (err) {
+    showAlert("cbModalAlert", "danger", err.message || "Lỗi lưu tài khoản.");
+  }
+}
+
+function openSinhVienModal(s = null) {
+  openModal(s ? `Cập nhật sinh viên ${s.maSV}` : "Thêm tài khoản sinh viên", `
+    <div id="svModalAlert"></div>
+    <div class="form-grid">
+      <div class="field"><label>MSSV</label><input id="svId" class="input" value="${escapeHtml(s?.maSV || "")}" ${s ? "readonly" : ""} placeholder="VD: 50.01.104.300" /></div>
+      <div class="field"><label>Họ tên</label><input id="svTen" class="input" value="${escapeHtml(s?.hoTen || "")}" /></div>
+      <div class="field"><label>Email</label><input id="svEmail" class="input" value="${escapeHtml(s?.email || "")}" /></div>
+      <div class="field"><label>Mật khẩu ${s ? "(để trống nếu giữ nguyên)" : "(mặc định 123456)"}</label><input id="svPass" type="password" class="input" placeholder="123456" /></div>
+      <div class="field">
+        <label>Lớp sinh hoạt</label>
+        <select id="svLop" class="select">
+          ${state.overview.lops.map(l => `<option value="${l.maLop}" ${s?.maLop === l.maLop ? "selected" : ""}>${escapeHtml(l.maLop)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field">
+        <label>Chức vụ lớp</label>
+        <input id="svChucVu" class="input" value="${escapeHtml(s?.chucVuLop || "Sinh viên")}" />
+      </div>
+    </div>
+    <div class="field">
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+        <input id="svIsBcs" type="checkbox" ${s?.isBCS ? "checked" : ""} /> Cấp quyền Ban cán sự lớp (BCS)
+      </label>
+    </div>
+    <button class="btn btn-primary" onclick="saveSinhVien()">Lưu tài khoản</button>
+  `);
+}
+
+async function saveSinhVien() {
+  try {
+    const res = await api("/api/admin/accounts/sinhvien", {
+      method: "POST",
+      body: JSON.stringify({
+        maSV: document.getElementById("svId").value,
+        hoTen: document.getElementById("svTen").value,
+        email: document.getElementById("svEmail").value,
+        matKhau: document.getElementById("svPass").value,
+        maLop: document.getElementById("svLop").value,
+        isBCS: document.getElementById("svIsBcs").checked,
+        chucVuLop: document.getElementById("svChucVu").value,
+        nguoiThucHien: state.user.hoTen
+      })
+    });
+    closeModal();
+    await renderAdminPhanQuyen();
+    showAlert("pqAlert", "success", res.message);
+  } catch (err) {
+    showAlert("svModalAlert", "danger", err.message || "Lỗi lưu tài khoản.");
+  }
+}
+
+async function deleteAccount(type, id) {
+  try {
+    const res = await api(`/api/admin/accounts/${type}/${encodeURIComponent(id)}`, { method: "DELETE" });
+    await renderAdminPhanQuyen();
+    showAlert("pqAlert", "success", res.message);
+  } catch (err) {
+    showAlert("pqAlert", "danger", err.message || "Không thể xóa tài khoản.");
+  }
 }
 
 async function resetDemoDb() {
