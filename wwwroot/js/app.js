@@ -1646,7 +1646,10 @@ async function renderAdminThongKe() {
       </div>
 
       <div class="panel">
-        <div class="panel-header"><h2 class="panel-title">Thống kê chi tiết theo lớp</h2></div>
+        <div class="panel-header">
+          <h2 class="panel-title">Thống kê chi tiết theo lớp</h2>
+          <button class="btn btn-sm btn-primary" onclick="exportThongKeCsv()">Xuất báo cáo (.csv)</button>
+        </div>
         <div class="panel-body" style="padding:0;">
           <table class="data-table">
             <thead><tr><th>Lớp</th><th class="text-center">Sĩ số</th><th class="text-center">Đã đánh giá</th><th class="text-center">Xuất sắc</th><th class="text-center">Tốt</th><th class="text-center">Khá</th><th class="text-center">TB/Yếu</th><th class="text-center">Điểm TB</th></tr></thead>
@@ -1672,26 +1675,73 @@ async function renderAdminThongKe() {
     <div class="panel">
       <div class="panel-header">
         <h2 class="panel-title">Nhật ký thao tác hệ thống (Audit Log)</h2>
-        ${state.user.userType === "ADMIN_CTSV" ? `<button class="btn btn-sm" onclick="resetDemoDb()">Khôi phục dữ liệu mẫu ban đầu</button>` : ""}
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input id="nkSearch" class="input" style="width:210px;" placeholder="Tìm người, hành động, chi tiết..." oninput="filterAuditLogs()" />
+          <select id="nkRole" class="select" style="width:auto;" onchange="filterAuditLogs()">
+            <option value="">Tất cả vai trò</option>
+            <option value="SINH_VIEN">SINH_VIEN</option>
+            <option value="BCS">BCS</option>
+            <option value="CAP_LOP">CAP_LOP</option>
+            <option value="CAP_KHOA">CAP_KHOA</option>
+            <option value="ADMIN_CTSV">ADMIN_CTSV</option>
+          </select>
+          ${state.user.userType === "ADMIN_CTSV" ? `<button class="btn btn-sm" onclick="resetDemoDb()">Khôi phục dữ liệu mẫu ban đầu</button>` : ""}
+        </div>
       </div>
       <div class="panel-body" style="padding:0;">
         <table class="data-table">
           <thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Vai trò</th><th>Hành động</th><th>Chi tiết</th></tr></thead>
-          <tbody>
-            ${nhatKys.slice(0, 15).map(n => `
-              <tr>
-                <td class="tabular" style="font-size:12.5px;">${n.thoiGian}</td>
-                <td>${n.nguoiThucHien}</td>
-                <td><span class="badge badge-neutral">${n.vaiTro}</span></td>
-                <td><b>${n.hanhDong}</b></td>
-                <td>${n.chiTiet}</td>
-              </tr>
-            `).join("")}
-          </tbody>
+          <tbody id="nkTableBody"></tbody>
         </table>
       </div>
     </div>
   `;
+  filterAuditLogs();
+}
+
+function filterAuditLogs() {
+  const kw = (document.getElementById("nkSearch")?.value || "").trim().toLowerCase();
+  const role = document.getElementById("nkRole")?.value || "";
+  const body = document.getElementById("nkTableBody");
+  if (!body) return;
+
+  const list = (state.nhatKys || []).filter(n => {
+    const matchRole = !role || n.vaiTro === role;
+    const matchKw = !kw ||
+      (n.nguoiThucHien || "").toLowerCase().includes(kw) ||
+      (n.hanhDong || "").toLowerCase().includes(kw) ||
+      (n.chiTiet || "").toLowerCase().includes(kw) ||
+      (n.thoiGian || "").toLowerCase().includes(kw);
+    return matchRole && matchKw;
+  });
+
+  body.innerHTML = list.length === 0
+    ? `<tr><td colspan="5" class="text-center" style="color:var(--text-muted);">Không có nhật ký phù hợp.</td></tr>`
+    : list.slice(0, 30).map(n => `
+      <tr>
+        <td class="tabular" style="font-size:12.5px;">${escapeHtml(n.thoiGian)}</td>
+        <td>${escapeHtml(n.nguoiThucHien)}</td>
+        <td><span class="badge badge-neutral">${escapeHtml(n.vaiTro)}</span></td>
+        <td><b>${escapeHtml(n.hanhDong)}</b></td>
+        <td>${escapeHtml(n.chiTiet)}</td>
+      </tr>
+    `).join("");
+}
+
+function exportThongKeCsv() {
+  const tk = state.thongKe;
+  if (!tk) return;
+  const rows = [
+    ["Lop", "Si so", "Da danh gia", "Xuat sac", "Tot", "Kha", "TB/Yeu", "Diem TB"],
+    ...tk.lopStats.map(l => [l.maLop, l.siSo, l.daDanhGia, l.xuatSac, l.tot, l.kha, l.tbYeu, l.diemTB])
+  ];
+  const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `BaoCao_DRL_${state.currentDot}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 async function resetDemoDb() {

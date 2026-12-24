@@ -30,8 +30,7 @@ Dự án **Cổng Quản lý & Đánh giá Kết quả Rèn luyện Sinh viên �
 
 ## 2. Những thứ KHÔNG cần cài thêm
 - **Không cần cài Node.js / npm** (Frontend viết bằng HTML/CSS/JS thuần trong `wwwroot/`).
-- **Không cần cài thêm NuGet package** (chỉ dùng `Microsoft.NET.Sdk.Web` có sẵn trong .NET SDK).
-- **Không cần cài SQL Server** để chạy bản web demo (dữ liệu đã lưu sẵn trong `data/hcmue_drl_db.json`).
+- **Không cần cài SQL Server riêng** nếu máy đã có **SQL Server LocalDB** (có sẵn cùng Visual Studio hoặc SQL Server Express). Khi chạy lần đầu, hệ thống tự tạo database `HCMUE_DRL` và nạp sẵn dữ liệu mẫu. Nếu dùng SQL Server chính thức, chỉnh `ConnectionStrings:DefaultConnection` trong `appsettings.json`.
 
 ---
 

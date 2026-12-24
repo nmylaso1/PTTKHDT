@@ -34,7 +34,7 @@ app.MapPost("/api/auth/login", (LoginRequest req, DatabaseService db) =>
             var sv = d.SinhViens.FirstOrDefault(s =>
                 (s.MaSV.Equals(req.Username, StringComparison.OrdinalIgnoreCase) ||
                  s.Email.Equals(req.Username, StringComparison.OrdinalIgnoreCase)) &&
-                s.MatKhau == req.Password);
+                DatabaseService.VerifyPassword(req.Password, s.MatKhau));
             if (sv == null)
                 return Results.BadRequest(new { message = "Tài khoản sinh viên hoặc mật khẩu chưa chính xác. Vui lòng kiểm tra lại." });
 
@@ -58,7 +58,7 @@ app.MapPost("/api/auth/login", (LoginRequest req, DatabaseService db) =>
             var cb = d.CanBos.FirstOrDefault(c =>
                 (c.MaCB.Equals(req.Username, StringComparison.OrdinalIgnoreCase) ||
                  c.Email.Equals(req.Username, StringComparison.OrdinalIgnoreCase)) &&
-                c.MatKhau == req.Password);
+                DatabaseService.VerifyPassword(req.Password, c.MatKhau));
             if (cb == null)
                 return Results.BadRequest(new { message = "Mã cán bộ hoặc mật khẩu chưa chính xác." });
 
@@ -715,6 +715,21 @@ app.MapPost("/api/admin/tieuchi", (TieuChi req, DatabaseService db) =>
             existing.ThuTu = req.ThuTu;
         }
         return Results.Ok(req);
+    });
+});
+
+app.MapDelete("/api/admin/tieuchi/{id}", (string id, DatabaseService db) =>
+{
+    return db.Write<IResult>(d =>
+    {
+        if (d.TieuChis.Any(t => t.MaTieuChiCha == id))
+            return Results.BadRequest(new { message = "Không thể xóa tiêu chí nhóm đang có tiêu chí con (RB6)." });
+
+        if (d.ChiTietPhieus.Any(c => c.MaTieuChi == id))
+            return Results.BadRequest(new { message = "Không thể xóa tiêu chí đã có dữ liệu chấm điểm (RB3)." });
+
+        var removed = d.TieuChis.RemoveAll(t => t.MaTieuChi == id);
+        return removed > 0 ? Results.Ok(new { message = "Đã xóa tiêu chí." }) : Results.NotFound();
     });
 });
 

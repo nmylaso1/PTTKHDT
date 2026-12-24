@@ -25,7 +25,7 @@ Project này chỉ cần cài duy nhất .NET 11 SDK (chi tiết xem thêm trong
 
 3) Lưu ý: Cài xong nhớ tắt hẳn PowerShell / VS Code rồi mở lại thì máy mới nhận lệnh dotnet.
 
-(Không cần cài thêm Node.js, không cần cài NuGet package, cũng không cần cài SQL Server để chạy bản web demo này vì dữ liệu đã lưu sẵn trong data/hcmue_drl_db.json.)
+(Không cần cài thêm Node.js. Mặc định dự án kết nối SQL Server LocalDB theo chuỗi cấu hình trong appsettings.json; khi chạy lên hệ thống tự tạo database HCMUE_DRL và nạp dữ liệu mẫu. Nếu dùng SQL Server / SSMS riêng chỉ cần sửa lại Server=... trong appsettings.json.)
 
 Bước 3: Mở thư mục dự án
 Bạn có thể mở thư mục PTTTKHDT vừa giải nén bằng:
@@ -94,8 +94,8 @@ Mẹo: Khi test xong muốn reset dữ liệu lại từ đầu thì đăng nh�
 
 - Program.cs: Backend API (xử lý đăng nhập, chấm điểm 4 cấp, kiểm tra ràng buộc RB1 - RB12).
 - Models/Entities.cs: Các class dữ liệu (11 bảng nghiệp vụ + bảng nhật ký).
-- Services/DatabaseService.cs: Đọc/ghi file JSON, tính điểm theo cây tiêu chí và tạo dữ liệu mẫu.
-- data/hcmue_drl_db.json: File lưu dữ liệu mẫu (tự cập nhật khi bạn thao tác trên web).
-- database/hcmue_drl_sqlserver.sql: Script tạo bảng SQL Server (dùng để import vào SSMS nếu cần chạy trên SQL Server).
+- Services/DatabaseService.cs: Kết nối SQL Server (tự tạo 12 bảng, nạp dữ liệu mẫu và đồng bộ dữ liệu qua Microsoft.Data.SqlClient).
+- appsettings.json: Cấu hình chuỗi kết nối SQL Server (ConnectionStrings:DefaultConnection).
+- database/hcmue_drl_sqlserver.sql: Script tạo 12 bảng SQL Server (dùng để import vào SSMS nếu muốn tự tạo thủ công).
 - wwwroot/: Code giao diện web (index.html, css/app.css, js/app.js, images/logo-hcmue.png).
 - run.bat và REQUIREMENTS.md: File chạy nhanh trên Windows và ghi chú phần mềm cần cài.

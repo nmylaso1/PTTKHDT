@@ -1,45 +1,24 @@
-using System.Text.Json;
+using System.Data;
+using System.Security.Cryptography;
+using System.Text;
 using HcmueDrl.Models;
+using Microsoft.Data.SqlClient;
 
 namespace HcmueDrl.Services;
 
 public class DatabaseService
 {
-    private readonly string _dbPath;
+    private readonly string _connectionString;
     private readonly object _lock = new();
     private DrlDatabase _db;
 
-    private static readonly JsonSerializerOptions JsonOpts = new()
+    public DatabaseService(IConfiguration config)
     {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
+        _connectionString = config.GetConnectionString("DefaultConnection")
+            ?? @"Server=(localdb)\MSSQLLocalDB;Database=HCMUE_DRL;Trusted_Connection=True;TrustServerCertificate=True;";
 
-    public DatabaseService(IWebHostEnvironment env)
-    {
-        var dataDir = Path.Combine(env.ContentRootPath, "data");
-        Directory.CreateDirectory(dataDir);
-        _dbPath = Path.Combine(dataDir, "hcmue_drl_db.json");
-
-        if (File.Exists(_dbPath))
-        {
-            var json = File.ReadAllText(_dbPath);
-            var loaded = JsonSerializer.Deserialize<DrlDatabase>(json, JsonOpts);
-            if (loaded != null && loaded.TieuChis.Any(t => t.MaTieuChi == "TC05.3.14"))
-            {
-                _db = loaded;
-            }
-            else
-            {
-                _db = SeedDatabase();
-                Save();
-            }
-        }
-        else
-        {
-            _db = SeedDatabase();
-            Save();
-        }
+        EnsureDatabaseAndSchema();
+        _db = LoadOrSeedFromSqlServer();
     }
 
     public T Read<T>(Func<DrlDatabase, T> action)
@@ -55,7 +34,15 @@ public class DatabaseService
         lock (_lock)
         {
             var result = action(_db);
-            Save();
+            try
+            {
+                SaveToSqlServer(_db);
+            }
+            catch
+            {
+                _db = LoadFromSqlServer();
+                throw;
+            }
             return result;
         }
     }
@@ -65,14 +52,486 @@ public class DatabaseService
         lock (_lock)
         {
             _db = SeedDatabase();
-            Save();
+            SaveToSqlServer(_db);
         }
     }
 
-    private void Save()
+    private void EnsureDatabaseAndSchema()
     {
-        var json = JsonSerializer.Serialize(_db, JsonOpts);
-        File.WriteAllText(_dbPath, json);
+        var csb = new SqlConnectionStringBuilder(_connectionString);
+        var dbName = string.IsNullOrWhiteSpace(csb.InitialCatalog) ? "HCMUE_DRL" : csb.InitialCatalog;
+        var masterCsb = new SqlConnectionStringBuilder(_connectionString) { InitialCatalog = "master" };
+
+        using (var masterConn = new SqlConnection(masterCsb.ConnectionString))
+        {
+            masterConn.Open();
+            using var cmd = masterConn.CreateCommand();
+            cmd.CommandText = $"IF DB_ID(@dbName) IS NULL CREATE DATABASE [{dbName.Replace("]", "]]")}]";
+            cmd.Parameters.AddWithValue("@dbName", dbName);
+            cmd.ExecuteNonQuery();
+        }
+
+        using var conn = new SqlConnection(_connectionString);
+        conn.Open();
+        using var schemaCmd = conn.CreateCommand();
+        schemaCmd.CommandText = @"
+IF OBJECT_ID('dbo.Khoa', 'U') IS NULL
+CREATE TABLE Khoa (
+    maKhoa VARCHAR(20) PRIMARY KEY,
+    tenKhoa NVARCHAR(150) NOT NULL
+);
+
+IF OBJECT_ID('dbo.CanBo', 'U') IS NULL
+CREATE TABLE CanBo (
+    maCB VARCHAR(20) PRIMARY KEY,
+    hoTen NVARCHAR(120) NOT NULL,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    matKhau VARCHAR(255) NOT NULL,
+    vaiTro VARCHAR(20) NOT NULL CHECK (vaiTro IN ('CVHT', 'KHOA', 'ADMIN_CTSV')),
+    maKhoa VARCHAR(20) NULL REFERENCES Khoa(maKhoa),
+    chucDanh NVARCHAR(150) NULL
+);
+
+IF OBJECT_ID('dbo.Lop', 'U') IS NULL
+CREATE TABLE Lop (
+    maLop VARCHAR(30) PRIMARY KEY,
+    tenLop NVARCHAR(100) NOT NULL,
+    nganh NVARCHAR(120) NULL,
+    siSo INT NOT NULL CHECK (siSo > 0),
+    maKhoa VARCHAR(20) NOT NULL REFERENCES Khoa(maKhoa),
+    maCVHT VARCHAR(20) NOT NULL REFERENCES CanBo(maCB)
+);
+
+IF OBJECT_ID('dbo.SinhVien', 'U') IS NULL
+CREATE TABLE SinhVien (
+    maSV VARCHAR(20) PRIMARY KEY,
+    hoTen NVARCHAR(120) NOT NULL,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    matKhau VARCHAR(255) NOT NULL,
+    maLop VARCHAR(30) NOT NULL REFERENCES Lop(maLop),
+    isBCS BIT NOT NULL DEFAULT 0,
+    chucVuLop NVARCHAR(50) NULL
+);
+
+IF OBJECT_ID('dbo.DotDanhGia', 'U') IS NULL
+CREATE TABLE DotDanhGia (
+    maDot VARCHAR(20) PRIMARY KEY,
+    tenDot NVARCHAR(200) NOT NULL,
+    hocKy NVARCHAR(30) NOT NULL,
+    namHoc VARCHAR(20) NOT NULL,
+    ngayBD_SV DATE NOT NULL,
+    ngayKT_SV DATE NOT NULL,
+    ngayKT_Lop DATE NOT NULL,
+    ngayKT_Khoa DATE NOT NULL,
+    ngayCongBo DATE NOT NULL,
+    trangThai VARCHAR(20) NOT NULL CHECK (trangThai IN ('DANG_MO', 'DA_DONG')),
+    CONSTRAINT CK_RB1_MocThoiGian CHECK (
+        ngayBD_SV <= ngayKT_SV AND
+        ngayKT_SV <= ngayKT_Lop AND
+        ngayKT_Lop <= ngayKT_Khoa AND
+        ngayKT_Khoa <= ngayCongBo
+    )
+);
+
+IF OBJECT_ID('dbo.TieuChi', 'U') IS NULL
+CREATE TABLE TieuChi (
+    maTieuChi VARCHAR(20) PRIMARY KEY,
+    tenTieuChi NVARCHAR(300) NOT NULL,
+    maTieuChiCha VARCHAR(20) NULL REFERENCES TieuChi(maTieuChi),
+    diemToiDa FLOAT NOT NULL CHECK (diemToiDa >= -100 AND diemToiDa <= 100),
+    diemMacDinh FLOAT NOT NULL DEFAULT 0 CHECK (diemMacDinh >= -100 AND diemMacDinh <= 100),
+    yeuCauMinhChung BIT NOT NULL DEFAULT 0,
+    thuTu INT NOT NULL DEFAULT 1,
+    loaiNhap VARCHAR(20) NOT NULL DEFAULT 'NUMBER' CHECK (loaiNhap IN ('GROUP', 'CHECKBOX', 'RADIO', 'NUMBER')),
+    nhomRadio VARCHAR(30) NULL,
+    ghiChu NVARCHAR(200) NULL,
+    CONSTRAINT CK_RB6_KhongTuThamChieu CHECK (maTieuChiCha <> maTieuChi)
+);
+
+IF OBJECT_ID('dbo.PhieuDanhGiaRenLuyen', 'U') IS NULL
+CREATE TABLE PhieuDanhGiaRenLuyen (
+    maPhieu VARCHAR(30) PRIMARY KEY,
+    maSV VARCHAR(20) NOT NULL REFERENCES SinhVien(maSV),
+    maDot VARCHAR(20) NOT NULL REFERENCES DotDanhGia(maDot),
+    ngayNop DATE NULL,
+    trangThai VARCHAR(30) NOT NULL CHECK (trangThai IN (
+        'DA_TAO', 'DA_NOP', 'YEU_CAU_BO_SUNG', 'DA_DUYET_LOP', 'DA_DUYET_KHOA', 'DA_CHOT_CTSV'
+    )),
+    tongDiemSV FLOAT NOT NULL DEFAULT 0 CHECK (tongDiemSV BETWEEN 0 AND 100),
+    tongDiemLop FLOAT NULL CHECK (tongDiemLop BETWEEN 0 AND 100),
+    tongDiemKhoa FLOAT NULL CHECK (tongDiemKhoa BETWEEN 0 AND 100),
+    tongDiemChinhThuc FLOAT NULL CHECK (tongDiemChinhThuc BETWEEN 0 AND 100),
+    xepLoai NVARCHAR(30) NULL,
+    soQuyetDinh NVARCHAR(100) NULL,
+    CONSTRAINT UQ_RB2_SinhVien_Dot UNIQUE (maSV, maDot)
+);
+
+IF OBJECT_ID('dbo.ChiTietPhieuDanhGia', 'U') IS NULL
+CREATE TABLE ChiTietPhieuDanhGia (
+    maChiTiet VARCHAR(50) PRIMARY KEY,
+    maPhieu VARCHAR(30) NOT NULL REFERENCES PhieuDanhGiaRenLuyen(maPhieu),
+    maTieuChi VARCHAR(20) NOT NULL REFERENCES TieuChi(maTieuChi),
+    diemSV FLOAT NOT NULL DEFAULT 0 CHECK (diemSV BETWEEN -100 AND 100),
+    diemLop FLOAT NULL CHECK (diemLop BETWEEN -100 AND 100),
+    diemKhoa FLOAT NULL CHECK (diemKhoa BETWEEN -100 AND 100),
+    diemChot FLOAT NULL CHECK (diemChot BETWEEN -100 AND 100),
+    ghiChuDieuChinh NVARCHAR(300) NULL,
+    CONSTRAINT UQ_RB3_Phieu_TieuChi UNIQUE (maPhieu, maTieuChi),
+    CONSTRAINT CK_RB10_GhiChuDieuChinh CHECK (
+        NOT (
+            (
+                (diemLop IS NOT NULL AND diemLop <> diemSV) OR
+                (diemKhoa IS NOT NULL AND diemLop IS NOT NULL AND diemKhoa <> diemLop) OR
+                (diemChot IS NOT NULL AND diemKhoa IS NOT NULL AND diemChot <> diemKhoa)
+            ) AND (ghiChuDieuChinh IS NULL OR LTRIM(RTRIM(ghiChuDieuChinh)) = '')
+        )
+    )
+);
+
+IF OBJECT_ID('dbo.MinhChung', 'U') IS NULL
+CREATE TABLE MinhChung (
+    maMinhChung VARCHAR(30) PRIMARY KEY,
+    maChiTiet VARCHAR(50) NOT NULL REFERENCES ChiTietPhieuDanhGia(maChiTiet),
+    tenMinhChung NVARCHAR(200) NOT NULL,
+    tenTapTin NVARCHAR(200) NOT NULL,
+    dinhDang VARCHAR(10) NOT NULL CHECK (LOWER(dinhDang) IN ('pdf', 'jpg', 'jpeg', 'png')),
+    dungLuongMB FLOAT NOT NULL CHECK (dungLuongMB > 0 AND dungLuongMB <= 5.0),
+    ngayTaiLen DATE NOT NULL,
+    trangThaiDuyet INT NOT NULL DEFAULT 1,
+    ghiChu NVARCHAR(250) NULL
+);
+
+IF OBJECT_ID('dbo.BienBanHopLop', 'U') IS NULL
+CREATE TABLE BienBanHopLop (
+    maBienBan VARCHAR(40) PRIMARY KEY,
+    maLop VARCHAR(30) NOT NULL REFERENCES Lop(maLop),
+    maDot VARCHAR(20) NOT NULL REFERENCES DotDanhGia(maDot),
+    thoiGianHop DATETIME NOT NULL,
+    diaDiem NVARCHAR(150) NOT NULL,
+    siSoCoMat INT NOT NULL CHECK (siSoCoMat >= 0),
+    siSoVang INT NOT NULL CHECK (siSoVang >= 0),
+    tyLeDongThuan FLOAT NOT NULL CHECK (tyLeDongThuan BETWEEN 0 AND 100),
+    yKienNhanXet NVARCHAR(500) NULL,
+    fileBienBanURL NVARCHAR(255) NULL,
+    ngayLap DATE NOT NULL,
+    CONSTRAINT UQ_RB11_Lop_Dot UNIQUE (maLop, maDot)
+);
+
+IF OBJECT_ID('dbo.DonKhieuNai', 'U') IS NULL
+CREATE TABLE DonKhieuNai (
+    maDon VARCHAR(30) PRIMARY KEY,
+    maPhieu VARCHAR(30) NOT NULL REFERENCES PhieuDanhGiaRenLuyen(maPhieu),
+    maSV VARCHAR(20) NOT NULL REFERENCES SinhVien(maSV),
+    maTieuChi VARCHAR(20) NOT NULL REFERENCES TieuChi(maTieuChi),
+    noiDung NVARCHAR(1000) NOT NULL,
+    fileDinhKem NVARCHAR(255) NULL,
+    ngayGui DATE NOT NULL,
+    trangThai VARCHAR(20) NOT NULL CHECK (trangThai IN ('CHO_XU_LY', 'CHUYEN_KHOA', 'CHAP_NHAN', 'TU_CHOI')),
+    capXuLy VARCHAR(20) NOT NULL DEFAULT 'LOP' CHECK (capXuLy IN ('LOP', 'KHOA')),
+    ketQuaPhanHoi NVARCHAR(500) NULL,
+    diemSauXuLy FLOAT NULL,
+    nguoiXuLy NVARCHAR(120) NULL,
+    ngayGiaiQuyet DATE NULL
+);
+
+IF OBJECT_ID('dbo.NhatKyThaoTac', 'U') IS NULL
+CREATE TABLE NhatKyThaoTac (
+    id VARCHAR(30) PRIMARY KEY,
+    thoiGian VARCHAR(30) NOT NULL,
+    nguoiThucHien NVARCHAR(120) NOT NULL,
+    vaiTro VARCHAR(30) NOT NULL,
+    hanhDong NVARCHAR(150) NOT NULL,
+    chiTiet NVARCHAR(500) NULL
+);";
+        schemaCmd.ExecuteNonQuery();
+    }
+
+    private DrlDatabase LoadOrSeedFromSqlServer()
+    {
+        using var conn = new SqlConnection(_connectionString);
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM TieuChi WHERE maTieuChi = 'TC05.3.14'";
+        var hasLatestCriteria = Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+
+        if (!hasLatestCriteria)
+        {
+            var seeded = SeedDatabase();
+            SaveToSqlServer(seeded);
+            return seeded;
+        }
+
+        var loaded = LoadFromSqlServer();
+        if (EnsurePasswordsHashed(loaded))
+        {
+            SaveToSqlServer(loaded);
+        }
+        return loaded;
+    }
+
+    private DrlDatabase LoadFromSqlServer()
+    {
+        var db = new DrlDatabase();
+        using var conn = new SqlConnection(_connectionString);
+        conn.Open();
+
+        void Query(string sql, Action<SqlDataReader> readRow)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = sql;
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) readRow(r);
+        }
+
+        Query("SELECT maKhoa, tenKhoa FROM Khoa", r =>
+            db.Khoas.Add(new Khoa { MaKhoa = r.GetString(0), TenKhoa = r.GetString(1) }));
+
+        Query("SELECT maCB, hoTen, email, matKhau, vaiTro, maKhoa, chucDanh FROM CanBo", r =>
+            db.CanBos.Add(new CanBo
+            {
+                MaCB = r.GetString(0), HoTen = r.GetString(1), Email = r.GetString(2),
+                MatKhau = r.GetString(3), VaiTro = r.GetString(4),
+                MaKhoa = r.IsDBNull(5) ? null : r.GetString(5),
+                ChucDanh = r.IsDBNull(6) ? "" : r.GetString(6)
+            }));
+
+        Query("SELECT maLop, tenLop, nganh, siSo, maKhoa, maCVHT FROM Lop", r =>
+            db.Lops.Add(new Lop
+            {
+                MaLop = r.GetString(0), TenLop = r.GetString(1),
+                Nganh = r.IsDBNull(2) ? "" : r.GetString(2),
+                SiSo = r.GetInt32(3), MaKhoa = r.GetString(4), MaCVHT = r.GetString(5)
+            }));
+
+        Query("SELECT maSV, hoTen, email, matKhau, maLop, isBCS, chucVuLop FROM SinhVien", r =>
+            db.SinhViens.Add(new SinhVien
+            {
+                MaSV = r.GetString(0), HoTen = r.GetString(1), Email = r.GetString(2),
+                MatKhau = r.GetString(3), MaLop = r.GetString(4), IsBCS = r.GetBoolean(5),
+                ChucVuLop = r.IsDBNull(6) ? "Sinh viên" : r.GetString(6)
+            }));
+
+        Query("SELECT maDot, tenDot, hocKy, namHoc, ngayBD_SV, ngayKT_SV, ngayKT_Lop, ngayKT_Khoa, ngayCongBo, trangThai FROM DotDanhGia", r =>
+            db.DotDanhGias.Add(new DotDanhGia
+            {
+                MaDot = r.GetString(0), TenDot = r.GetString(1), HocKy = r.GetString(2), NamHoc = r.GetString(3),
+                NgayBD_SV = r.GetDateTime(4).ToString("yyyy-MM-dd"),
+                NgayKT_SV = r.GetDateTime(5).ToString("yyyy-MM-dd"),
+                NgayKT_Lop = r.GetDateTime(6).ToString("yyyy-MM-dd"),
+                NgayKT_Khoa = r.GetDateTime(7).ToString("yyyy-MM-dd"),
+                NgayCongBo = r.GetDateTime(8).ToString("yyyy-MM-dd"),
+                TrangThai = r.GetString(9)
+            }));
+
+        Query("SELECT maTieuChi, tenTieuChi, maTieuChiCha, diemToiDa, diemMacDinh, yeuCauMinhChung, thuTu, loaiNhap, nhomRadio, ghiChu FROM TieuChi", r =>
+            db.TieuChis.Add(new TieuChi
+            {
+                MaTieuChi = r.GetString(0), TenTieuChi = r.GetString(1),
+                MaTieuChiCha = r.IsDBNull(2) ? null : r.GetString(2),
+                DiemToiDa = r.GetDouble(3), DiemMacDinh = r.GetDouble(4),
+                YeuCauMinhChung = r.GetBoolean(5), ThuTu = r.GetInt32(6),
+                LoaiNhap = r.GetString(7),
+                NhomRadio = r.IsDBNull(8) ? null : r.GetString(8),
+                GhiChu = r.IsDBNull(9) ? null : r.GetString(9)
+            }));
+
+        Query("SELECT maPhieu, maSV, maDot, ngayNop, trangThai, tongDiemSV, tongDiemLop, tongDiemKhoa, tongDiemChinhThuc, xepLoai, soQuyetDinh FROM PhieuDanhGiaRenLuyen", r =>
+            db.PhieuDanhGias.Add(new PhieuDanhGiaRenLuyen
+            {
+                MaPhieu = r.GetString(0), MaSV = r.GetString(1), MaDot = r.GetString(2),
+                NgayNop = r.IsDBNull(3) ? null : r.GetDateTime(3).ToString("yyyy-MM-dd"),
+                TrangThai = r.GetString(4), TongDiemSV = r.GetDouble(5),
+                TongDiemLop = r.IsDBNull(6) ? null : r.GetDouble(6),
+                TongDiemKhoa = r.IsDBNull(7) ? null : r.GetDouble(7),
+                TongDiemChinhThuc = r.IsDBNull(8) ? null : r.GetDouble(8),
+                XepLoai = r.IsDBNull(9) ? null : r.GetString(9),
+                SoQuyetDinh = r.IsDBNull(10) ? null : r.GetString(10)
+            }));
+
+        Query("SELECT maChiTiet, maPhieu, maTieuChi, diemSV, diemLop, diemKhoa, diemChot, ghiChuDieuChinh FROM ChiTietPhieuDanhGia", r =>
+            db.ChiTietPhieus.Add(new ChiTietPhieuDanhGia
+            {
+                MaChiTiet = r.GetString(0), MaPhieu = r.GetString(1), MaTieuChi = r.GetString(2),
+                DiemSV = r.GetDouble(3),
+                DiemLop = r.IsDBNull(4) ? null : r.GetDouble(4),
+                DiemKhoa = r.IsDBNull(5) ? null : r.GetDouble(5),
+                DiemChot = r.IsDBNull(6) ? null : r.GetDouble(6),
+                GhiChuDieuChinh = r.IsDBNull(7) ? null : r.GetString(7)
+            }));
+
+        Query("SELECT maMinhChung, maChiTiet, tenMinhChung, tenTapTin, dinhDang, dungLuongMB, ngayTaiLen, trangThaiDuyet, ghiChu FROM MinhChung", r =>
+            db.MinhChungs.Add(new MinhChung
+            {
+                MaMinhChung = r.GetString(0), MaChiTiet = r.GetString(1),
+                TenMinhChung = r.GetString(2), TenTapTin = r.GetString(3),
+                DinhDang = r.GetString(4), DungLuongMB = r.GetDouble(5),
+                NgayTaiLen = r.GetDateTime(6).ToString("yyyy-MM-dd"),
+                TrangThaiDuyet = r.GetInt32(7),
+                GhiChu = r.IsDBNull(8) ? null : r.GetString(8)
+            }));
+
+        Query("SELECT maBienBan, maLop, maDot, thoiGianHop, diaDiem, siSoCoMat, siSoVang, tyLeDongThuan, yKienNhanXet, fileBienBanURL, ngayLap FROM BienBanHopLop", r =>
+            db.BienBanHopLops.Add(new BienBanHopLop
+            {
+                MaBienBan = r.GetString(0), MaLop = r.GetString(1), MaDot = r.GetString(2),
+                ThoiGianHop = r.GetDateTime(3).ToString("yyyy-MM-dd HH:mm"),
+                DiaDiem = r.GetString(4), SiSoCoMat = r.GetInt32(5), SiSoVang = r.GetInt32(6),
+                TyLeDongThuan = r.GetDouble(7),
+                YKienNhanXet = r.IsDBNull(8) ? "" : r.GetString(8),
+                FileBienBanURL = r.IsDBNull(9) ? "" : r.GetString(9),
+                NgayLap = r.GetDateTime(10).ToString("yyyy-MM-dd")
+            }));
+
+        Query("SELECT maDon, maPhieu, maSV, maTieuChi, noiDung, fileDinhKem, ngayGui, trangThai, capXuLy, ketQuaPhanHoi, diemSauXuLy, nguoiXuLy, ngayGiaiQuyet FROM DonKhieuNai", r =>
+            db.DonKhieuNais.Add(new DonKhieuNai
+            {
+                MaDon = r.GetString(0), MaPhieu = r.GetString(1), MaSV = r.GetString(2),
+                MaTieuChi = r.GetString(3), NoiDung = r.GetString(4),
+                FileDinhKem = r.IsDBNull(5) ? null : r.GetString(5),
+                NgayGui = r.GetDateTime(6).ToString("yyyy-MM-dd"),
+                TrangThai = r.GetString(7), CapXuLy = r.GetString(8),
+                KetQuaPhanHoi = r.IsDBNull(9) ? null : r.GetString(9),
+                DiemSauXuLy = r.IsDBNull(10) ? null : r.GetDouble(10),
+                NguoiXuLy = r.IsDBNull(11) ? null : r.GetString(11),
+                NgayGiaiQuyet = r.IsDBNull(12) ? null : r.GetDateTime(12).ToString("yyyy-MM-dd")
+            }));
+
+        Query("SELECT id, thoiGian, nguoiThucHien, vaiTro, hanhDong, chiTiet FROM NhatKyThaoTac", r =>
+            db.NhatKys.Add(new NhatKyThaoTac
+            {
+                Id = r.GetString(0), ThoiGian = r.GetString(1), NguoiThucHien = r.GetString(2),
+                VaiTro = r.GetString(3), HanhDong = r.GetString(4),
+                ChiTiet = r.IsDBNull(5) ? "" : r.GetString(5)
+            }));
+
+        return db;
+    }
+
+    private void SaveToSqlServer(DrlDatabase db)
+    {
+        using var conn = new SqlConnection(_connectionString);
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        void Exec(string sql, params (string Name, object? Value)[] parameters)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = sql;
+            foreach (var (name, val) in parameters)
+                cmd.Parameters.AddWithValue(name, val ?? DBNull.Value);
+            cmd.ExecuteNonQuery();
+        }
+
+        Exec(@"
+DELETE FROM NhatKyThaoTac;
+DELETE FROM DonKhieuNai;
+DELETE FROM BienBanHopLop;
+DELETE FROM MinhChung;
+DELETE FROM ChiTietPhieuDanhGia;
+DELETE FROM PhieuDanhGiaRenLuyen;
+DELETE FROM TieuChi;
+DELETE FROM DotDanhGia;
+DELETE FROM SinhVien;
+DELETE FROM Lop;
+DELETE FROM CanBo;
+DELETE FROM Khoa;");
+
+        foreach (var k in db.Khoas)
+            Exec("INSERT INTO Khoa (maKhoa, tenKhoa) VALUES (@id, @ten)", ("@id", k.MaKhoa), ("@ten", k.TenKhoa));
+
+        foreach (var c in db.CanBos)
+            Exec("INSERT INTO CanBo (maCB, hoTen, email, matKhau, vaiTro, maKhoa, chucDanh) VALUES (@id, @ten, @email, @mk, @vt, @khoa, @cd)",
+                ("@id", c.MaCB), ("@ten", c.HoTen), ("@email", c.Email), ("@mk", c.MatKhau),
+                ("@vt", c.VaiTro), ("@khoa", c.MaKhoa), ("@cd", c.ChucDanh));
+
+        foreach (var l in db.Lops)
+            Exec("INSERT INTO Lop (maLop, tenLop, nganh, siSo, maKhoa, maCVHT) VALUES (@id, @ten, @nganh, @siso, @khoa, @cvht)",
+                ("@id", l.MaLop), ("@ten", l.TenLop), ("@nganh", l.Nganh), ("@siso", l.SiSo), ("@khoa", l.MaKhoa), ("@cvht", l.MaCVHT));
+
+        foreach (var s in db.SinhViens)
+            Exec("INSERT INTO SinhVien (maSV, hoTen, email, matKhau, maLop, isBCS, chucVuLop) VALUES (@id, @ten, @email, @mk, @lop, @bcs, @cv)",
+                ("@id", s.MaSV), ("@ten", s.HoTen), ("@email", s.Email), ("@mk", s.MatKhau),
+                ("@lop", s.MaLop), ("@bcs", s.IsBCS), ("@cv", s.ChucVuLop));
+
+        foreach (var d in db.DotDanhGias)
+            Exec("INSERT INTO DotDanhGia (maDot, tenDot, hocKy, namHoc, ngayBD_SV, ngayKT_SV, ngayKT_Lop, ngayKT_Khoa, ngayCongBo, trangThai) VALUES (@id, @ten, @hk, @nh, @bd, @ktsv, @ktl, @ktk, @cb, @tt)",
+                ("@id", d.MaDot), ("@ten", d.TenDot), ("@hk", d.HocKy), ("@nh", d.NamHoc),
+                ("@bd", DateTime.Parse(d.NgayBD_SV)), ("@ktsv", DateTime.Parse(d.NgayKT_SV)),
+                ("@ktl", DateTime.Parse(d.NgayKT_Lop)), ("@ktk", DateTime.Parse(d.NgayKT_Khoa)),
+                ("@cb", DateTime.Parse(d.NgayCongBo)), ("@tt", d.TrangThai));
+
+        foreach (var t in GetOrderedTieuChis(db.TieuChis))
+            Exec("INSERT INTO TieuChi (maTieuChi, tenTieuChi, maTieuChiCha, diemToiDa, diemMacDinh, yeuCauMinhChung, thuTu, loaiNhap, nhomRadio, ghiChu) VALUES (@id, @ten, @cha, @max, @def, @mc, @tt, @loai, @rad, @gc)",
+                ("@id", t.MaTieuChi), ("@ten", t.TenTieuChi), ("@cha", t.MaTieuChiCha),
+                ("@max", t.DiemToiDa), ("@def", t.DiemMacDinh), ("@mc", t.YeuCauMinhChung),
+                ("@tt", t.ThuTu), ("@loai", t.LoaiNhap), ("@rad", t.NhomRadio), ("@gc", t.GhiChu));
+
+        foreach (var p in db.PhieuDanhGias)
+            Exec("INSERT INTO PhieuDanhGiaRenLuyen (maPhieu, maSV, maDot, ngayNop, trangThai, tongDiemSV, tongDiemLop, tongDiemKhoa, tongDiemChinhThuc, xepLoai, soQuyetDinh) VALUES (@id, @sv, @dot, @nn, @tt, @tsv, @tl, @tk, @tc, @xl, @qd)",
+                ("@id", p.MaPhieu), ("@sv", p.MaSV), ("@dot", p.MaDot),
+                ("@nn", string.IsNullOrWhiteSpace(p.NgayNop) ? null : DateTime.Parse(p.NgayNop)),
+                ("@tt", p.TrangThai), ("@tsv", p.TongDiemSV), ("@tl", p.TongDiemLop),
+                ("@tk", p.TongDiemKhoa), ("@tc", p.TongDiemChinhThuc), ("@xl", p.XepLoai), ("@qd", p.SoQuyetDinh));
+
+        foreach (var c in db.ChiTietPhieus)
+            Exec("INSERT INTO ChiTietPhieuDanhGia (maChiTiet, maPhieu, maTieuChi, diemSV, diemLop, diemKhoa, diemChot, ghiChuDieuChinh) VALUES (@id, @ph, @tc, @sv, @lop, @kh, @ch, @gc)",
+                ("@id", c.MaChiTiet), ("@ph", c.MaPhieu), ("@tc", c.MaTieuChi),
+                ("@sv", c.DiemSV), ("@lop", c.DiemLop), ("@kh", c.DiemKhoa), ("@ch", c.DiemChot), ("@gc", c.GhiChuDieuChinh));
+
+        foreach (var m in db.MinhChungs)
+            Exec("INSERT INTO MinhChung (maMinhChung, maChiTiet, tenMinhChung, tenTapTin, dinhDang, dungLuongMB, ngayTaiLen, trangThaiDuyet, ghiChu) VALUES (@id, @ct, @ten, @file, @ext, @mb, @ngay, @tt, @gc)",
+                ("@id", m.MaMinhChung), ("@ct", m.MaChiTiet), ("@ten", m.TenMinhChung), ("@file", m.TenTapTin),
+                ("@ext", m.DinhDang), ("@mb", m.DungLuongMB), ("@ngay", DateTime.Parse(m.NgayTaiLen)),
+                ("@tt", m.TrangThaiDuyet), ("@gc", m.GhiChu));
+
+        foreach (var b in db.BienBanHopLops)
+            Exec("INSERT INTO BienBanHopLop (maBienBan, maLop, maDot, thoiGianHop, diaDiem, siSoCoMat, siSoVang, tyLeDongThuan, yKienNhanXet, fileBienBanURL, ngayLap) VALUES (@id, @lop, @dot, @tg, @dd, @cm, @vm, @tl, @yk, @file, @nl)",
+                ("@id", b.MaBienBan), ("@lop", b.MaLop), ("@dot", b.MaDot),
+                ("@tg", DateTime.TryParse(b.ThoiGianHop, out var tgDt) ? tgDt : DateTime.Now),
+                ("@dd", b.DiaDiem), ("@cm", b.SiSoCoMat), ("@vm", b.SiSoVang), ("@tl", b.TyLeDongThuan),
+                ("@yk", b.YKienNhanXet), ("@file", b.FileBienBanURL), ("@nl", DateTime.Parse(b.NgayLap)));
+
+        foreach (var k in db.DonKhieuNais)
+            Exec("INSERT INTO DonKhieuNai (maDon, maPhieu, maSV, maTieuChi, noiDung, fileDinhKem, ngayGui, trangThai, capXuLy, ketQuaPhanHoi, diemSauXuLy, nguoiXuLy, ngayGiaiQuyet) VALUES (@id, @ph, @sv, @tc, @nd, @file, @ng, @tt, @cap, @kq, @d, @nx, @ngq)",
+                ("@id", k.MaDon), ("@ph", k.MaPhieu), ("@sv", k.MaSV), ("@tc", k.MaTieuChi), ("@nd", k.NoiDung),
+                ("@file", k.FileDinhKem), ("@ng", DateTime.Parse(k.NgayGui)), ("@tt", k.TrangThai),
+                ("@cap", k.CapXuLy), ("@kq", k.KetQuaPhanHoi), ("@d", k.DiemSauXuLy), ("@nx", k.NguoiXuLy),
+                ("@ngq", string.IsNullOrWhiteSpace(k.NgayGiaiQuyet) ? null : DateTime.Parse(k.NgayGiaiQuyet)));
+
+        foreach (var n in db.NhatKys)
+            Exec("INSERT INTO NhatKyThaoTac (id, thoiGian, nguoiThucHien, vaiTro, hanhDong, chiTiet) VALUES (@id, @tg, @ng, @vt, @hd, @ct)",
+                ("@id", n.Id), ("@tg", n.ThoiGian), ("@ng", n.NguoiThucHien), ("@vt", n.VaiTro), ("@hd", n.HanhDong), ("@ct", n.ChiTiet));
+
+        tx.Commit();
+    }
+
+    public static string HashPassword(string raw)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(raw));
+        return Convert.ToHexString(bytes).ToLowerInvariant();
+    }
+
+    public static bool VerifyPassword(string raw, string stored)
+    {
+        if (string.IsNullOrEmpty(stored)) return false;
+        return stored.Length == 64
+            ? string.Equals(HashPassword(raw), stored, StringComparison.OrdinalIgnoreCase)
+            : string.Equals(raw, stored, StringComparison.Ordinal);
+    }
+
+    private static bool EnsurePasswordsHashed(DrlDatabase db)
+    {
+        var changed = false;
+        foreach (var cb in db.CanBos)
+        {
+            if (cb.MatKhau.Length != 64) { cb.MatKhau = HashPassword(cb.MatKhau); changed = true; }
+        }
+        foreach (var sv in db.SinhViens)
+        {
+            if (sv.MatKhau.Length != 64) { sv.MatKhau = HashPassword(sv.MatKhau); changed = true; }
+        }
+        return changed;
     }
 
     public static string TinhXepLoai(double diem)
@@ -148,28 +607,29 @@ public class DatabaseService
             new Khoa { MaKhoa = "NGUVAN", TenKhoa = "Khoa Ngữ văn" }
         });
 
-        // 2. Cán bộ
+        // 2. Cán bộ (mật khẩu mặc định "123456" được băm SHA-256 theo YP01)
+        var defaultHash = HashPassword("123456");
         db.CanBos.AddRange(new[]
         {
             new CanBo
             {
                 MaCB = "CB_CVHT_01", HoTen = "TS. Trần Văn A", Email = "tranvana@hcmue.edu.vn",
-                MatKhau = "123456", VaiTro = "CVHT", MaKhoa = "CNTT", ChucDanh = "Cố vấn học tập"
+                MatKhau = defaultHash, VaiTro = "CVHT", MaKhoa = "CNTT", ChucDanh = "Cố vấn học tập"
             },
             new CanBo
             {
                 MaCB = "CB_CVHT_02", HoTen = "ThS. Lê Thị C", Email = "lethic@hcmue.edu.vn",
-                MatKhau = "123456", VaiTro = "CVHT", MaKhoa = "CNTT", ChucDanh = "Cố vấn học tập"
+                MatKhau = defaultHash, VaiTro = "CVHT", MaKhoa = "CNTT", ChucDanh = "Cố vấn học tập"
             },
             new CanBo
             {
                 MaCB = "CB_KHOA_01", HoTen = "PGS.TS. Nguyễn Văn An", Email = "nguyenvanan@hcmue.edu.vn",
-                MatKhau = "123456", VaiTro = "KHOA", MaKhoa = "CNTT", ChucDanh = "Phó Chủ tịch Hội đồng Khoa CNTT"
+                MatKhau = defaultHash, VaiTro = "KHOA", MaKhoa = "CNTT", ChucDanh = "Phó Chủ tịch Hội đồng Khoa CNTT"
             },
             new CanBo
             {
                 MaCB = "CB_ADMIN_01", HoTen = "TS. Nguyễn Quốc Bảo", Email = "ctcthssv@hcmue.edu.vn",
-                MatKhau = "123456", VaiTro = "ADMIN_CTSV", MaKhoa = null, ChucDanh = "Chuyên viên Phòng CTCT-HSSV / Thường trực HĐ Trường"
+                MatKhau = defaultHash, VaiTro = "ADMIN_CTSV", MaKhoa = null, ChucDanh = "Chuyên viên Phòng CTCT-HSSV / Thường trực HĐ Trường"
             }
         });
 
@@ -183,13 +643,13 @@ public class DatabaseService
         // 4. Sinh viên
         db.SinhViens.AddRange(new[]
         {
-            new SinhVien { MaSV = "50.01.104.160", HoTen = "Nguyễn Thanh Thủy", Email = "5001104160@student.hcmue.edu.vn", MatKhau = "123456", MaLop = "50.01.CNTT.C", IsBCS = false, ChucVuLop = "Sinh viên" },
-            new SinhVien { MaSV = "50.01.104.027", HoTen = "Nguyễn Tiến Đạt", Email = "5001104027@student.hcmue.edu.vn", MatKhau = "123456", MaLop = "50.01.CNTT.C", IsBCS = true, ChucVuLop = "Lớp trưởng (BCS)" },
-            new SinhVien { MaSV = "50.01.104.092", HoTen = "Lý Ngọc My", Email = "5001104092@student.hcmue.edu.vn", MatKhau = "123456", MaLop = "50.01.CNTT.C", IsBCS = false, ChucVuLop = "Sinh viên" },
-            new SinhVien { MaSV = "50.01.104.045", HoTen = "Nguyễn Ngọc Minh Hiển", Email = "5001104045@student.hcmue.edu.vn", MatKhau = "123456", MaLop = "50.01.CNTT.C", IsBCS = false, ChucVuLop = "Sinh viên" },
-            new SinhVien { MaSV = "50.01.104.012", HoTen = "Trần Minh Khôi", Email = "5001104012@student.hcmue.edu.vn", MatKhau = "123456", MaLop = "50.01.CNTT.C", IsBCS = false, ChucVuLop = "Sinh viên" },
-            new SinhVien { MaSV = "50.01.104.201", HoTen = "Phạm Quỳnh Anh", Email = "5001104201@student.hcmue.edu.vn", MatKhau = "123456", MaLop = "50.01.SPTIN.A", IsBCS = true, ChucVuLop = "Lớp trưởng (BCS)" },
-            new SinhVien { MaSV = "50.01.104.202", HoTen = "Lê Minh Hoàng", Email = "5001104202@student.hcmue.edu.vn", MatKhau = "123456", MaLop = "50.01.SPTIN.A", IsBCS = false, ChucVuLop = "Sinh viên" }
+            new SinhVien { MaSV = "50.01.104.160", HoTen = "Nguyễn Thanh Thủy", Email = "5001104160@student.hcmue.edu.vn", MatKhau = defaultHash, MaLop = "50.01.CNTT.C", IsBCS = false, ChucVuLop = "Sinh viên" },
+            new SinhVien { MaSV = "50.01.104.027", HoTen = "Nguyễn Tiến Đạt", Email = "5001104027@student.hcmue.edu.vn", MatKhau = defaultHash, MaLop = "50.01.CNTT.C", IsBCS = true, ChucVuLop = "Lớp trưởng (BCS)" },
+            new SinhVien { MaSV = "50.01.104.092", HoTen = "Lý Ngọc My", Email = "5001104092@student.hcmue.edu.vn", MatKhau = defaultHash, MaLop = "50.01.CNTT.C", IsBCS = false, ChucVuLop = "Sinh viên" },
+            new SinhVien { MaSV = "50.01.104.045", HoTen = "Nguyễn Ngọc Minh Hiển", Email = "5001104045@student.hcmue.edu.vn", MatKhau = defaultHash, MaLop = "50.01.CNTT.C", IsBCS = false, ChucVuLop = "Sinh viên" },
+            new SinhVien { MaSV = "50.01.104.012", HoTen = "Trần Minh Khôi", Email = "5001104012@student.hcmue.edu.vn", MatKhau = defaultHash, MaLop = "50.01.CNTT.C", IsBCS = false, ChucVuLop = "Sinh viên" },
+            new SinhVien { MaSV = "50.01.104.201", HoTen = "Phạm Quỳnh Anh", Email = "5001104201@student.hcmue.edu.vn", MatKhau = defaultHash, MaLop = "50.01.SPTIN.A", IsBCS = true, ChucVuLop = "Lớp trưởng (BCS)" },
+            new SinhVien { MaSV = "50.01.104.202", HoTen = "Lê Minh Hoàng", Email = "5001104202@student.hcmue.edu.vn", MatKhau = defaultHash, MaLop = "50.01.SPTIN.A", IsBCS = false, ChucVuLop = "Sinh viên" }
         });
 
         // 5. Đợt đánh giá (RB1: NgayBD_SV <= NgayKT_SV <= NgayKT_Lop <= NgayKT_Khoa <= NgayCongBo)
