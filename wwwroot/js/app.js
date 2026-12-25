@@ -110,9 +110,10 @@ async function init() {
     const hasSavedDot = savedDot && state.overview.dots.some(d => d.maDot === savedDot);
     state.currentDot = hasSavedDot ? savedDot : (openDot?.maDot || "");
 
-    const savedUser = sessionStorage.getItem("hcmue_drl_user");
+    const savedUser = sessionStorage.getItem("hcmue_drl_user") || localStorage.getItem("hcmue_drl_user");
     if (savedUser) {
       state.user = JSON.parse(savedUser);
+      sessionStorage.setItem("hcmue_drl_user", savedUser);
       setupAuthenticatedShell();
     } else {
       renderLogin();
@@ -138,7 +139,13 @@ async function renderLogin() {
 
   const openDot = state.overview.dots.find(d => d.trangThai === "DANG_MO");
   const rememberedUser = localStorage.getItem("hcmue_remember_user") || "";
-  const rememberedRole = localStorage.getItem("hcmue_remember_role") || "SV";
+  const rawRole = localStorage.getItem("hcmue_remember_role") || "SV";
+  const rememberedRole = ["SV", "BCS_CVHT", "KHOA", "ADMIN_CTSV"].includes(rawRole) ? rawRole : "SV";
+  let rememberedPass = "";
+  try {
+    const rawPass = localStorage.getItem("hcmue_remember_pass");
+    if (rawPass) rememberedPass = atob(rawPass);
+  } catch { rememberedPass = ""; }
 
   document.getElementById("appRoot").innerHTML = `
     <div class="login-wrap">
@@ -155,18 +162,22 @@ async function renderLogin() {
           <form id="loginForm" onsubmit="handleLogin(event)">
             <div class="field">
               <label>Vai trò truy cập<span class="req-star">*</span></label>
-              <div class="role-radio-group">
+              <div class="role-radio-group" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;">
                 <label class="role-radio-item">
                   <input type="radio" name="roleType" value="SV" ${rememberedRole === "SV" ? "checked" : ""} onchange="updateLoginPlaceholder()" />
                   Sinh viên
                 </label>
                 <label class="role-radio-item">
-                  <input type="radio" name="roleType" value="CB" ${rememberedRole === "CB" ? "checked" : ""} onchange="updateLoginPlaceholder()" />
-                  Cán bộ / Giảng viên
+                  <input type="radio" name="roleType" value="BCS_CVHT" ${rememberedRole === "BCS_CVHT" ? "checked" : ""} onchange="updateLoginPlaceholder()" />
+                  BCS lớp / CVHT
                 </label>
                 <label class="role-radio-item">
-                  <input type="radio" name="roleType" value="CB_KHOA" ${rememberedRole === "CB_KHOA" ? "checked" : ""} onchange="updateLoginPlaceholder()" />
+                  <input type="radio" name="roleType" value="KHOA" ${rememberedRole === "KHOA" ? "checked" : ""} onchange="updateLoginPlaceholder()" />
                   Cán bộ Khoa
+                </label>
+                <label class="role-radio-item">
+                  <input type="radio" name="roleType" value="ADMIN_CTSV" ${rememberedRole === "ADMIN_CTSV" ? "checked" : ""} onchange="updateLoginPlaceholder()" />
+                  P.CTCT-HSSV
                 </label>
               </div>
             </div>
@@ -179,7 +190,7 @@ async function renderLogin() {
             <div class="field">
               <label for="loginPass">Mật khẩu<span class="req-star">*</span></label>
               <div class="password-wrap">
-                <input id="loginPass" type="password" class="input" placeholder="Nhập mật khẩu" autocomplete="current-password" required />
+                <input id="loginPass" type="password" class="input" value="${escapeHtml(rememberedPass)}" placeholder="Nhập mật khẩu" autocomplete="current-password" required />
                 <button type="button" class="password-toggle" onclick="togglePasswordVisibility()" aria-label="Hiện hoặc ẩn mật khẩu" title="Hiện / ẩn mật khẩu">
                   <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -218,8 +229,9 @@ function updateLoginPlaceholder() {
   const selected = document.querySelector('input[name="roleType"]:checked')?.value;
   if (!input) return;
   if (selected === "SV") input.placeholder = "VD: 50.01.104.160 hoặc Email sinh viên";
-  else if (selected === "CB_KHOA") input.placeholder = "VD: CB_KHOA_CNTT hoặc Email cán bộ Khoa";
-  else input.placeholder = "VD: CB_CVHT_01, CB_CTSV_01 hoặc Email";
+  else if (selected === "BCS_CVHT") input.placeholder = "VD: 50.01.104.027 (BCS) hoặc CB_CVHT_01 (CVHT)";
+  else if (selected === "KHOA") input.placeholder = "VD: CB_KHOA_01 hoặc Email cán bộ Khoa";
+  else input.placeholder = "VD: CB_ADMIN_01 hoặc Email P.CTCT-HSSV";
 }
 
 function togglePasswordVisibility() {
@@ -251,8 +263,7 @@ function openForgotPasswordModal(e) {
 
 async function handleLogin(e) {
   e.preventDefault();
-  const selectedRole = document.querySelector('input[name="roleType"]:checked').value;
-  const roleType = selectedRole === "CB_KHOA" ? "CB" : selectedRole;
+  const roleType = document.querySelector('input[name="roleType"]:checked').value;
   const username = document.getElementById("loginUser").value.trim();
   const password = document.getElementById("loginPass").value;
   const remember = document.getElementById("rememberMe")?.checked;
@@ -264,10 +275,14 @@ async function handleLogin(e) {
     });
     if (remember) {
       localStorage.setItem("hcmue_remember_user", username);
-      localStorage.setItem("hcmue_remember_role", selectedRole);
+      localStorage.setItem("hcmue_remember_role", roleType);
+      localStorage.setItem("hcmue_remember_pass", btoa(password));
+      localStorage.setItem("hcmue_drl_user", JSON.stringify(user));
     } else {
       localStorage.removeItem("hcmue_remember_user");
       localStorage.removeItem("hcmue_remember_role");
+      localStorage.removeItem("hcmue_remember_pass");
+      localStorage.removeItem("hcmue_drl_user");
     }
     state.user = user;
     sessionStorage.setItem("hcmue_drl_user", JSON.stringify(user));
@@ -280,6 +295,7 @@ async function handleLogin(e) {
 function logout() {
   state.user = null;
   sessionStorage.removeItem("hcmue_drl_user");
+  localStorage.removeItem("hcmue_drl_user");
   sessionStorage.removeItem("hcmue_drl_active_tab");
   sessionStorage.removeItem("hcmue_drl_current_dot");
   renderLogin();
@@ -320,13 +336,16 @@ function getTabsForUser(u) {
       { id: "admin_thong_ke", label: "Thống kê cấp Khoa" }
     ];
   }
-  return [
-    { id: "admin_dot", label: "Quản lý đợt đánh giá" },
-    { id: "admin_tieu_chi", label: "Bộ tiêu chí (100đ)" },
-    { id: "admin_truong_duyet", label: "Xét duyệt cấp Trường & Công bố" },
-    { id: "admin_phan_quyen", label: "Tài khoản & Phân quyền" },
-    { id: "admin_thong_ke", label: "Thống kê & Nhật ký" }
-  ];
+  if (u.userType === "ADMIN_CTSV") {
+    return [
+      { id: "admin_dot", label: "Quản lý đợt đánh giá" },
+      { id: "admin_tieu_chi", label: "Bộ tiêu chí (100đ)" },
+      { id: "admin_truong_duyet", label: "Xét duyệt cấp Trường & Công bố" },
+      { id: "admin_phan_quyen", label: "Tài khoản & Phân quyền" },
+      { id: "admin_thong_ke", label: "Thống kê & Nhật ký" }
+    ];
+  }
+  return [];
 }
 
 function setupAuthenticatedShell() {
@@ -502,12 +521,27 @@ async function renderSvTuDanhGia() {
           ${isSelected ? "checked" : ""} ${locked ? "disabled" : ""}
           onchange="recalcSvTotals()" />`;
     } else {
-      controlHtml = `
-        <input type="number" min="${minVal}" max="${maxVal}" step="0.5"
-          class="input input-score sv-score-input sv-score-ctrl"
-          data-tc="${tc.maTieuChi}" data-type="NUMBER" data-min="${minVal}" data-max="${maxVal}"
-          value="${curVal}" ${locked ? "disabled" : ""}
-          oninput="recalcSvTotals()" />`;
+      const penaltyMatch = tc.diemToiDa < 0 && tc.ghiChu ? tc.ghiChu.match(/-(\d+(?:\.\d+)?)\s*điểm/i) : null;
+      if (penaltyMatch) {
+        const step = parseFloat(penaltyMatch[1]);
+        const opts = [0];
+        for (let v = -step; v >= minVal; v = Math.round((v - step) * 100) / 100) {
+          opts.push(v);
+        }
+        controlHtml = `
+          <select class="select sv-score-ctrl" style="min-width:96px;text-align:center;"
+            data-tc="${tc.maTieuChi}" data-type="NUMBER" data-min="${minVal}" data-max="${maxVal}"
+            ${locked ? "disabled" : ""} onchange="recalcSvTotals()">
+            ${opts.map((v, idx) => `<option value="${v}" ${curVal === v ? "selected" : ""}>${v === 0 ? "0" : `${v} (${idx} lần)`}</option>`).join("")}
+          </select>`;
+      } else {
+        controlHtml = `
+          <input type="number" min="${minVal}" max="${maxVal}" step="0.5"
+            class="input input-score sv-score-input sv-score-ctrl"
+            data-tc="${tc.maTieuChi}" data-type="NUMBER" data-min="${minVal}" data-max="${maxVal}"
+            value="${curVal}" ${locked ? "disabled" : ""}
+            oninput="recalcSvTotals()" />`;
+      }
     }
 
     return `
@@ -1611,6 +1645,8 @@ async function renderAdminThongKe() {
     api(`/api/admin/thongke?maDot=${encodeURIComponent(state.currentDot)}&maKhoa=${encodeURIComponent(state.user.maKhoa || "")}`),
     api("/api/admin/nhatky")
   ]);
+  state.thongKe = tk;
+  state.nhatKys = nhatKys;
 
   const total = Math.max(1, tk.tongPhieu);
   const distRows = [

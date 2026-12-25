@@ -29,20 +29,13 @@ app.MapPost("/api/auth/login", (LoginRequest req, DatabaseService db) =>
 {
     return db.Read<IResult>(d =>
     {
-        if (req.RoleType == "SV")
+        IResult BuildSvResult(SinhVien sv, string? forceUserType = null)
         {
-            var sv = d.SinhViens.FirstOrDefault(s =>
-                (s.MaSV.Equals(req.Username, StringComparison.OrdinalIgnoreCase) ||
-                 s.Email.Equals(req.Username, StringComparison.OrdinalIgnoreCase)) &&
-                DatabaseService.VerifyPassword(req.Password, s.MatKhau));
-            if (sv == null)
-                return Results.BadRequest(new { message = "Tài khoản sinh viên hoặc mật khẩu chưa chính xác. Vui lòng kiểm tra lại." });
-
             var lop = d.Lops.FirstOrDefault(l => l.MaLop == sv.MaLop);
             var khoa = d.Khoas.FirstOrDefault(k => k.MaKhoa == lop?.MaKhoa);
             return Results.Ok(new
             {
-                userType = sv.IsBCS ? "BCS" : "SINH_VIEN",
+                userType = forceUserType ?? (sv.IsBCS ? "BCS" : "SINH_VIEN"),
                 id = sv.MaSV,
                 hoTen = sv.HoTen,
                 maLop = sv.MaLop,
@@ -53,15 +46,9 @@ app.MapPost("/api/auth/login", (LoginRequest req, DatabaseService db) =>
                 chucVu = sv.ChucVuLop
             });
         }
-        else
-        {
-            var cb = d.CanBos.FirstOrDefault(c =>
-                (c.MaCB.Equals(req.Username, StringComparison.OrdinalIgnoreCase) ||
-                 c.Email.Equals(req.Username, StringComparison.OrdinalIgnoreCase)) &&
-                DatabaseService.VerifyPassword(req.Password, c.MatKhau));
-            if (cb == null)
-                return Results.BadRequest(new { message = "Mã cán bộ hoặc mật khẩu chưa chính xác." });
 
+        IResult BuildCbResult(CanBo cb)
+        {
             var khoa = d.Khoas.FirstOrDefault(k => k.MaKhoa == cb.MaKhoa);
             var lops = d.Lops.Where(l => l.MaCVHT == cb.MaCB).ToList();
             return Results.Ok(new
@@ -75,6 +62,49 @@ app.MapPost("/api/auth/login", (LoginRequest req, DatabaseService db) =>
                 assignedLops = lops.Select(l => l.MaLop).ToList()
             });
         }
+
+        if (req.RoleType == "SV")
+        {
+            var sv = d.SinhViens.FirstOrDefault(s =>
+                (s.MaSV.Equals(req.Username, StringComparison.OrdinalIgnoreCase) ||
+                 s.Email.Equals(req.Username, StringComparison.OrdinalIgnoreCase)) &&
+                DatabaseService.VerifyPassword(req.Password, s.MatKhau));
+            if (sv == null)
+                return Results.BadRequest(new { message = "Tài khoản sinh viên hoặc mật khẩu chưa chính xác." });
+            return BuildSvResult(sv, "SINH_VIEN");
+        }
+
+        if (req.RoleType == "BCS_CVHT")
+        {
+            var svBcs = d.SinhViens.FirstOrDefault(s =>
+                s.IsBCS &&
+                (s.MaSV.Equals(req.Username, StringComparison.OrdinalIgnoreCase) ||
+                 s.Email.Equals(req.Username, StringComparison.OrdinalIgnoreCase)) &&
+                DatabaseService.VerifyPassword(req.Password, s.MatKhau));
+            if (svBcs != null) return BuildSvResult(svBcs, "BCS");
+
+            var cvht = d.CanBos.FirstOrDefault(c =>
+                c.VaiTro == "CVHT" &&
+                (c.MaCB.Equals(req.Username, StringComparison.OrdinalIgnoreCase) ||
+                 c.Email.Equals(req.Username, StringComparison.OrdinalIgnoreCase)) &&
+                DatabaseService.VerifyPassword(req.Password, c.MatKhau));
+            if (cvht != null) return BuildCbResult(cvht);
+
+            return Results.BadRequest(new { message = "Tài khoản không thuộc quyền Ban cán sự lớp / Cố vấn học tập hoặc sai mật khẩu." });
+        }
+
+        if (req.RoleType is not ("KHOA" or "ADMIN_CTSV"))
+            return Results.BadRequest(new { message = "Vai trò đăng nhập không hợp lệ." });
+
+        var cb = d.CanBos.FirstOrDefault(c =>
+            c.VaiTro == req.RoleType &&
+            (c.MaCB.Equals(req.Username, StringComparison.OrdinalIgnoreCase) ||
+             c.Email.Equals(req.Username, StringComparison.OrdinalIgnoreCase)) &&
+            DatabaseService.VerifyPassword(req.Password, c.MatKhau));
+        if (cb == null)
+            return Results.BadRequest(new { message = "Tài khoản không thuộc vai trò đã chọn hoặc sai mật khẩu." });
+
+        return BuildCbResult(cb);
     });
 });
 

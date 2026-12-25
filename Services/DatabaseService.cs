@@ -396,7 +396,7 @@ CREATE TABLE NhatKyThaoTac (
                 NgayGiaiQuyet = r.IsDBNull(12) ? null : r.GetDateTime(12).ToString("yyyy-MM-dd")
             }));
 
-        Query("SELECT id, thoiGian, nguoiThucHien, vaiTro, hanhDong, chiTiet FROM NhatKyThaoTac", r =>
+        Query("SELECT id, thoiGian, nguoiThucHien, vaiTro, hanhDong, chiTiet FROM NhatKyThaoTac ORDER BY thoiGian DESC, id DESC", r =>
             db.NhatKys.Add(new NhatKyThaoTac
             {
                 Id = r.GetString(0), ThoiGian = r.GetString(1), NguoiThucHien = r.GetString(2),
